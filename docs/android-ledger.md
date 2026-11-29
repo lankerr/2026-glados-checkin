@@ -16,17 +16,14 @@
 
    可先运行 `python update_streak.py --test-notification`。它不需要 Cookie，也不访问官网。若提示命令已接受，请查看通知栏能否看到“GLaDOS 通知测试”；若命令失败，检查 Termux:API、权限和命令来源。命令返回 0 不能证明手机已经显示通知。
 
-3. 在 Termux 的私有目录建立配置文件。
+3. 在仓库根目录运行初始化命令。它只创建本机配置模板，不安装依赖、不加载 Cookie，也不注册后台任务。
 
    ```sh
-   umask 077
-   mkdir -p ~/.config/glados-termux
-   touch ~/.config/glados-termux/env
-   chmod 600 ~/.config/glados-termux/env
+   python termux/init-config.py
    nano ~/.config/glados-termux/env
    ```
 
-   在编辑器中填入自己账号的 Cookie。下行是格式示例，实际值只保存在本机。文件按 shell 语法读取，仅使用自己创建的配置。
+   新文件权限为 `600`，模板中的 `GLADOS_COOKIE` 为空。在编辑器中填入自己的值。请使用 Termux 私有目录；不要保存到手机的共享下载目录。重复运行会保留现有配置；如果命令提示权限过宽，先确认文件是自己的，再运行 `chmod 600 ~/.config/glados-termux/env`（自定义配置请用实际路径）。符号链接或非普通文件不会被覆盖。运行日报时会按 shell 语法读取配置，仅使用自己创建的文件。
 
    ```sh
    GLADOS_COOKIE='gld:sess=替换为自己的值; gld:sess.sig=替换为自己的值'
@@ -38,7 +35,7 @@
    bash termux/run-ledger.sh
    ```
 
-已有部署可通过 `GLADOS_TERMUX_ENV` 指定配置文件，或通过 `GLADOS_TERMUX_CONFIG` 指定含 `env` 的目录。显式指定的文件不可读时，脚本会报告路径配置错误并停止。未指定且默认文件不存在时，脚本可使用终端已导出的 `GLADOS_COOKIE`。
+初始化和手动运行共用配置路径：优先 `GLADOS_TERMUX_ENV` 指定的文件，其次是 `GLADOS_TERMUX_CONFIG` 目录下的 `env`。建议使用绝对路径，并在同一终端导出变量。运行日报时，显式指定的文件不可读会报错并停止；未指定且默认文件不存在时，可以使用终端已导出的 `GLADOS_COOKIE`。下方安卓定时任务不会继承当前终端的自定义路径。
 
 ## 怎样看结果
 
