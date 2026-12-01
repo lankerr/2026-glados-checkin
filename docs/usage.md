@@ -535,11 +535,11 @@ python3 checkin.py
 
 GitHub 官方规则是：公开仓库连续 **60 天没有仓库活动**时，计划任务会自动停用。计划任务还可能因高负载延迟，尤其是在整点附近。
 
-本项目的 `.github/workflows/keep-alive.yml` 每月更新一次 `.github/last-active.txt`，早于 60 天期限。若你是旧 Fork：
+“Keep Scheduled Workflows Active” 每月向独立分支 `automation/keep-alive` 提交一次 UTC 月份，记录在该分支根目录的 `last-active.txt`。同月再运行会报告已记录，不会产生第二个提交。该任务不修改默认分支，不使用签到 Cookie；每月记录只能证明维护任务运行，不能证明账号已签到。旧 Fork 可以这样更新：
 
 1. 点击 **Sync fork → Update branch**。
-2. 打开 Actions，选择两个 workflow，确认状态为 Enabled。
-3. 手动运行一次 `GLaDOS 2026 Checkin` 验证 Cookie。
+2. 打开 Actions，确认需要的定时工作流已启用。公开 Fork 的定时任务若已因不活跃停用，需要先手动重新启用。
+3. 在默认分支手动运行一次 **Keep Scheduled Workflows Active**，到 `automation/keep-alive` 分支核对月份。若创建或更新分支被拒，请检查仓库的 Actions 写权限和该分支适用的规则。请保留默认分支保护；同名分支已有其他内容时，工作流会报错，不会覆盖。
 
 [GitHub 官方 schedule 说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
