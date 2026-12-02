@@ -80,6 +80,15 @@ termux-job-scheduler --pending
 
 把 `started_utc` 换算成手机当地时间，与锁屏、亮屏时间比较。只有落在两者之间的本次回执，才能确认脚本在熄屏时启动。如果时间相同、早于锁屏或晚于亮屏，请写「熄屏执行待确认」。
 
-`notification=accepted` 表示通知命令成功返回，请另行确认通知栏是否出现「GLaDOS 调度测试」。`failed` 表示脚本已启动但通知命令失败，`pending` 表示脚本写下启动回执后还在等待通知结果。没有新回执时记录观察时长即可。取消后核对测试编号是否消失。
+`notification=accepted` 表示通知命令成功返回，请另行确认通知栏是否出现「GLaDOS 调度测试」。`failed` 表示脚本已启动但通知命令失败，`pending` 表示脚本写下启动回执后还在等待通知结果。没有新回执时记录观察时长即可。
+
+**取消后也要看命令输出。** Android 11、Termux:API 应用 0.53.0 与命令包 0.60.1 的组合曾在取消时提示 `Unsupported argument type: --el api_server_starttime`，返回 0 且待执行列表为空，系统仍保留该任务。遇到同一提示，请记录「取消待确认」。若手机已经启用 ADB，可以从电脑执行 `adb shell cmd jobscheduler get-job-state com.termux.api 5403`（换成实际编号）。`waiting` 表示仍在队列，`Could not find job` 表示系统已找不到该编号。[模拟器验收记录](https://github.com/lankerr/2026-glados-checkin/issues/40#issuecomment-7353399784)
+
+若确认测试任务仍在，并希望取消，可在已获授权的 ADB 连接中按编号处理。下例适用于 Termux 装在主用户 0 的手机；其他用户或工作资料须换成实际用户 ID。把两条命令里的 `5403` 都换成你注册的测试编号。
+
+```sh
+adb shell cmd jobscheduler cancel -u 0 com.termux.api 5403
+adb shell cmd jobscheduler get-job-state -u 0 com.termux.api 5403
+```
 
 真机反馈请集中到 [Issue #40](https://github.com/lankerr/2026-glados-checkin/issues/40)：安卓与 Termux 版本、测试通知是否可见、锁屏后是否按计划运行、取消后编号是否消失。无需提供账号或完整日志。

@@ -10,6 +10,10 @@ permissions:
   contents: read
 jobs:
   emulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -25,7 +29,7 @@ jobs:
           echo 'ecf916ff80ae751e65c092f51c055cce4de417ebeea8e449cd0f294afdbde39a  termux-api.apk' | sha256sum -c -
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           script: bash tests/android/emulator-probe.sh
