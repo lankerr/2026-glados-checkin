@@ -220,7 +220,7 @@ class PointsHistoryTests(unittest.TestCase):
         push.assert_called_once()
         title = push.call_args.args[1]
         content = push.call_args.args[2]
-        self.assertIn('GLaDOS状态核对: 只读核对完成 1/1', title)
+        self.assertEqual(title, 'GLaDOS只读核对：已确认签到入账 0/1；待确认 1')
         self.assertIn('readonly@example.test', content)
         self.assertIn('15', content)
         self.assertNotIn('(+14)', content)
@@ -244,5 +244,42 @@ class PointsHistoryTests(unittest.TestCase):
                 mock.patch('checkin.GLaDOS', return_value=client), \
                 mock.patch('checkin.log'):
             self.assertEqual(checkin.main(), 1)
+
+    def test_readonly_title_counts_accounts_not_reads_or_unrelated_credits(self):
+        def row(label, amount, when=TODAY_MS):
+            return {'business': label, 'change': amount, 'time': when}
+
+        # A later account after a failed points read still gets its own verdict.
+        cases = [
+            ({'data': None}, None),
+            ({'data': {}}, {'code': -2}),
+            ({'data': {}}, {'points': 9, 'history': [
+                row('compensation', 3), row('checkin', -1),
+                row('checkin', 8, TODAY_MS - 86_400_000)]}),
+            ({'code': '0', 'data': {}}, {'points': 9, 'history': [
+                row('checkin', 2), row('system:checkin', 3)],
+                'plans': {'broken': {'points': 'unavailable'}}}),
+        ]
+        clients = []
+        for status, ledger in cases:
+            client = checkin.GLaDOS(COOKIE)
+            client.req = mock.Mock(side_effect=[status, ledger])
+            clients.append(client)
+        with mock.patch('checkin.beijing_now', return_value=FIXED_NOW), \
+                mock.patch.dict(os.environ, {'PUSHPLUS_TOKEN': 'fake'}, clear=True), \
+                mock.patch('checkin.GLaDOS', side_effect=clients), \
+                mock.patch('checkin.pushplus', return_value=True) as push, mock.patch('checkin.log'):
+            self.assertEqual(checkin.notify_status_accounts([COOKIE] * len(cases)), 1)
+        _, title, card = push.call_args.args
+        self.assertEqual(title, 'GLaDOS只读核对：已确认签到入账 1/4；待确认 1；读取失败 2')
+        self.assertIn('官网今日已有签到入账', card)
+        self.assertIn('今日签到待确认', card)
+        self.assertIn('积分流水读取未成功', card)
+        self.assertIn('登录状态读取未成功', card)
+        for client, (_, ledger) in zip(clients, cases):
+            expected = [mock.call('GET', '/api/user/status')]
+            if ledger is not None:
+                expected.append(mock.call('GET', '/api/user/points'))
+            self.assertEqual(client.req.call_args_list, expected)
 
 

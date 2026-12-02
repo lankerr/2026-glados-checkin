@@ -336,11 +336,25 @@ def is_credited_checkin(entry):
     return entry.get('business') in CHECKIN_LEDGER_LABELS and amount is not None and amount > 0
 
 
+def has_checkin_on(entries, day):
+    return any(row.get('date') == day and is_credited_checkin(row) for row in entries)
+
+
+def ledger_counts_text(confirmed, pending, unread):
+    """Count each account once, independent of notification delivery or retries."""
+    parts = [f'已确认签到入账 {confirmed}/{confirmed + pending + unread}']
+    if pending:
+        parts.append(f'待确认 {pending}')
+    if unread:
+        parts.append(f'读取失败 {unread}')
+    return '；'.join(parts)
+
+
 def reconcile_unknown_submission(client):
     if not client.get_points():
         return '积分流水读取失败，请在官网核对今日入账'
     today = beijing_now().date().isoformat()
-    if any(row.get('date') == today and is_credited_checkin(row) for row in client.recent_entries):
+    if has_checkin_on(client.recent_entries, today):
         return '官网今日已有签到入账，本次请求结果仍待确认'
     return '最近可见流水中未见今日签到入账，请在官网核对'
 
@@ -677,8 +691,13 @@ class GLaDOS:
     def get_status(self):
         """获取状态：天数、邮箱"""
         res = self.req('GET', '/api/user/status')
-        if res and 'data' in res:
-            d = res['data']
+        if isinstance(res, dict):
+            code = res.get('code', 0)
+            if not ((type(code) is int and code == 0) or code == '0'):
+                return False
+            d = res.get('data')
+            if not isinstance(d, dict):
+                return False
             self.email = d.get('email', 'Unknown')
             self.left_days = str(d.get('leftDays', '?')).split('.')[0]
             return True
@@ -759,8 +778,11 @@ class GLaDOS:
                 for plan_data in plans.values():
                     if not isinstance(plan_data, dict):
                         continue
-                    need = int(plan_data.get('points', 0))
-                    days = plan_data.get('days', '?')
+                    cost = parse_finite_number(plan_data.get('points'))
+                    if cost is None or not cost.is_integer() or cost <= 0:
+                        continue  # An invalid optional plan does not invalidate the ledger.
+                    need = int(cost)
+                    days = html.escape(str(plan_data.get('days', '?')))
                     if pts >= need:
                         exchange_lines.append(f"✅ {need}分→{days}天 (可兑换)")
                     else:
@@ -962,19 +984,15 @@ def today_rewards_summary(client):
     return f'；今日符合条件的正变动小计 {total} 分（已返回前10条流水中 {count} 笔；排除 exchange/refund 及无效日期/金额，完整性未确认，非全天合计，未关联本次请求）'
 
 
-def summarize_readonly_ledger(client, status_ok, points_ok):
+def summarize_readonly_ledger(status_ok, points_ok, confirmed):
     """Describe ledger observations in read-only mode without sending a check-in."""
     if not status_ok:
         return '未获取（登录状态读取未成功，本次未发起签到请求）'
     if not points_ok:
         return '未获取（积分流水读取未成功，本次未发起签到请求）'
-    today_gain = getattr(client, 'today_positive_change', None)
-    if isinstance(today_gain, str):
-        return (
-            f'本次为只读核对（未发起签到请求）；今日已读取流水中一笔正变动 {today_gain} 分'
-            '（非今日合计，可能来自网页手动签到或其他变动）'
-        )
-    return '本次为只读核对（未发起签到请求）；已读取流水中未识别到今日正变动（不等于没有入账，今日可能尚未签到或记录延迟）'
+    verdict = ('官网今日已有签到入账（来源不能归属到本次运行）' if confirmed else
+               '今日签到待确认：最近 10 条流水未见当天带签到标签的正积分')
+    return f'本次为只读核对（未发起签到请求）；{verdict}'
 
 
 def render_account_card(
@@ -1048,22 +1066,27 @@ def notify_status_accounts(cookies):
         return 1
     exchange_plan = get_exchange_plan()
     results = []
-    success_cnt = 0
+    confirmed_cnt = pending_cnt = unread_cnt = 0
+    day = beijing_now().date().isoformat()
 
     for i, cookie in enumerate(cookies, 1):
         g = GLaDOS(cookie)
         status_ok = g.get_status()
         points_ok = g.get_points() if status_ok else False
         query_ok = bool(status_ok and points_ok)
+        confirmed = query_ok and has_checkin_on(g.recent_entries, day)
         if query_ok:
-            success_cnt += 1
+            if confirmed:
+                confirmed_cnt += 1
+            else:
+                pending_cnt += 1
             msg = '只读状态与积分核对（未发起签到请求，不触发人机验证）'
-        elif status_ok:
-            msg = '登录状态正常，但积分流水读取未成功（未发起签到请求）'
         else:
-            msg = '登录状态读取未成功，请检查会话配置或网络（未发起签到请求）'
+            unread_cnt += 1
+            msg = ('登录状态正常，但积分流水读取未成功（未发起签到请求）' if status_ok else
+                   '登录状态读取未成功，请检查会话配置或网络（未发起签到请求）')
 
-        gain_summary = summarize_readonly_ledger(g, status_ok, points_ok)
+        gain_summary = summarize_readonly_ledger(status_ok, points_ok, confirmed)
         gain_summary += today_rewards_summary(g)
         log(
             f"{'✅' if query_ok else '❌'} 账号 {i} | 积分: {g.points} | 流水观察: {gain_summary} | "
@@ -1093,10 +1116,9 @@ def notify_status_accounts(cookies):
         log("⚠️ 未配置任何通知渠道（PUSHPLUS_TOKEN / SERVERCHAN_SENDKEY / TELEGRAM），无法发送状态推送")
         return 1
 
-    outcome = '只读核对完成' if success_cnt == len(cookies) else '只读核对异常'
-    title = f"GLaDOS状态核对: {outcome} {success_cnt}/{len(cookies)}"
+    title = f'GLaDOS只读核对：{ledger_counts_text(confirmed_cnt, pending_cnt, unread_cnt)}'
     content = "".join(results)
-    content += '<p>说明：本次为只读状态与积分流水核对推送，未调用签到或兑换接口，不会触发 Turnstile 验证。</p>'
+    content += f'<p>核对日期：{day}（北京时间）。仅统计最近 10 条流水中的签到正积分；本次未发起签到或兑换。</p>'
     content += f"<br><small>时间（北京时间 UTC+8）: {beijing_time()}</small>"
 
     push_ok = True
@@ -1107,7 +1129,7 @@ def notify_status_accounts(cookies):
     if tg_token and tg_chat_id:
         push_ok = bool(telegram_push(tg_token, tg_chat_id, title, content)) and push_ok
 
-    return 0 if (success_cnt == len(cookies) and push_ok) else 1
+    return 0 if (unread_cnt == 0 and push_ok) else 1
 
 
 def diagnose_accounts(cookies):

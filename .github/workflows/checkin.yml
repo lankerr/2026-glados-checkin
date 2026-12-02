@@ -55,7 +55,9 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Run Tests
-        run: python -m unittest discover -s tests -v
+        # Hide sample account receipts from passing tests in production logs.
+        # unittest still includes captured output when a test fails.
+        run: python -m unittest discover -s tests -b -v
 
       - name: Run Checkin (scheduled/external degrade to read-only status push)
         run: python checkin.py
