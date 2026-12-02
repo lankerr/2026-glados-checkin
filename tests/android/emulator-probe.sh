@@ -34,7 +34,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=2 update
 apt-get install -y termux-api
 # The emulator was freshly provisioned and has no existing jobs.
-termux-job-scheduler --job-id 5403 --script "$HOME/probe-job.sh" --period-ms 86400000 --network any --persisted true
+termux-job-scheduler --job-id 5403 --script "$HOME/probe-job.sh" --period-ms 86400000 --network none --persisted true
 termux-job-scheduler --pending | grep 'Job 5403:'
 touch registered
 TERMUX

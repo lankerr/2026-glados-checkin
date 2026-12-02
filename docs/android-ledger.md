@@ -64,9 +64,11 @@ termux-job-scheduler --pending
 从 Termux 私有目录中的仓库运行。先用 `termux-job-scheduler --pending` 确认示例编号 **5403** 空闲；重用编号会替换原任务。用单独的编号注册以下测试，不会读取 Cookie、访问官网或更改编号 5402 的日报。
 
 ```sh
-termux-job-scheduler --job-id 5403 --script "$PWD/termux/probe-job.sh" --period-ms 900000 --network any
+termux-job-scheduler --job-id 5403 --script "$PWD/termux/probe-job.sh" --period-ms 900000 --network none
 termux-job-scheduler --pending
 ```
+
+测试使用 `--network none`，让安卓在离线时也能派发本地通知。上面的流水日报需要访问官网，因此使用 `--network any`，没有可用网络时会等待。
 
 记下锁屏时间，让手机自然调度。15 分钟是请求的间隔，实际执行可能更晚。再记下亮屏时间，解锁后查看：
 
