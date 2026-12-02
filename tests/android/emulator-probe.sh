@@ -33,9 +33,9 @@ trap 'echo $? > "$HOME/accept.exit"' EXIT
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=2 update
 apt-get install -y termux-api
-# The emulator was freshly provisioned and has no existing jobs.
+touch ready
+while [ ! -f register-now ]; do sleep 1; done
 termux-job-scheduler --job-id 5403 --script "$HOME/probe-job.sh" --period-ms 86400000 --network none --persisted true
-termux-job-scheduler --pending | grep 'Job 5403:'
 touch registered
 TERMUX
 put accept.sh "$RUNNER_TEMP/accept.sh"
@@ -43,25 +43,41 @@ put accept.sh "$RUNNER_TEMP/accept.sh"
 type_command() { adb shell input text "$1"; adb shell input keyevent 66; }
 type_command 'bash%saccept.sh'
 for _ in {1..150}; do
-    if private test -f "$home/accept.exit"; then break; fi
+    if private test -f "$home/ready" || private test -f "$home/accept.exit"; then break; fi
     sleep 2
 done
 private tail -n 20 "$home/accept.log"
-private test -f "$home/registered"
+private test -f "$home/ready"
+receipt="$home/.local/state/glados-termux-probe/last-run"
+if private test -e "$receipt"; then echo "Probe requires a fresh emulator"; exit 1; fi
 adb shell input keyevent KEYCODE_SLEEP
 for _ in {1..10}; do
     if adb shell dumpsys power | grep -F 'mWakefulness=Asleep' > /dev/null; then break; fi
     sleep 1
 done
 adb shell dumpsys power | grep -F 'mWakefulness=Asleep' > /dev/null
-adb shell cmd jobscheduler run -f com.termux.api 5403
-receipt="$home/.local/state/glados-termux-probe/last-run"
+private touch "$home/register-now"
+for _ in {1..30}; do
+    if private test -f "$home/accept.exit"; then break; fi
+    sleep 1
+done
+private test -f "$home/registered"
+dispatch=natural
+for _ in {1..30}; do
+    if private test -f "$receipt"; then break; fi
+    sleep 1
+done
+if ! private test -f "$receipt"; then
+    dispatch=forced
+    adb shell cmd jobscheduler run -f com.termux.api 5403
+fi
 for _ in {1..45}; do
     if private grep -q 'notification=accepted' "$receipt"; then break; fi
     sleep 2
 done
 private cat "$receipt"
 private grep -q 'notification=accepted' "$receipt"
+adb shell dumpsys power | grep -F 'mWakefulness=Asleep' > /dev/null
 adb shell dumpsys notification --noredact > "$RUNNER_TEMP/emulator-notifications"
 grep -Fq 'GLaDOS 调度测试' "$RUNNER_TEMP/emulator-notifications"
 adb shell input keyevent KEYCODE_WAKEUP
@@ -82,4 +98,4 @@ for _ in {1..15}; do
     sleep 2
 done
 private test -f "$home/cancelled"
-echo 'PASS: API 30 emulator: registered, forced dispatch with screen off, receipt + posted notification, cancelled by ID.'
+echo "PASS: API 30 emulator: registered, $dispatch dispatch with screen off, receipt + posted notification, cancelled by ID."
