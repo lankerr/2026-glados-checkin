@@ -499,6 +499,8 @@ python3 checkin.py
 
 执行 `sudo nixos-rebuild switch --flake .#my-server` 后，用 `systemctl list-timers glados-checkin.timer` 核对下次运行时间。感谢 @Initsnow 提供模块、软件包覆盖和环境文件方案。[PR #47](https://github.com/lankerr/2026-glados-checkin/pull/47)
 
+在支持 NixOS 虚拟机测试的 x86_64 Linux 环境，运行 `nix build -L --no-link .#checks.x86_64-linux.ledger-timer` 可复测只读模式。测试使用虚拟机内的 HTTPS 流水和临时凭据，依次检查缺少凭据文件时服务失败、补齐后手动运行成功，以及上海时区 18:45 的定时运行。虚拟机将随机延迟设为零，以便核对触发时刻和两次 journal 摘要。
+
 ---
 
 ## 📊 推送效果预览
