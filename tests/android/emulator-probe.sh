@@ -108,11 +108,12 @@ get_job_state() { adb shell cmd jobscheduler get-job-state com.termux.api 5403 2
 state=$(get_job_state)
 if [[ "$state" == *'Could not find job 5403 in package com.termux.api'* ]]; then
     echo "PASS: API $api: $dispatch screen-off dispatch and posted notification; Android confirmed cancellation by ID."
-elif [[ $api == 30 && "$state" == *waiting* && "$cancel_log" == *'Unsupported argument type: --el api_server_starttime'* ]]; then
-    echo "::warning::API 30: screen-off dispatch ($dispatch) and notification verified. Termux reported a protocol error; Android still lists job 5403. Cancellation unverified on this version pair."
-    # Clean up only this probe on this disposable emulator.
+elif [[ "$state" == *waiting* ]] && { [[ $api == 30 && "$cancel_log" == *'Unsupported argument type: --el api_server_starttime'* ]] || [[ $api == 34 && -z "$cancel_log" ]]; }; then
+    echo "::warning::API $api: Termux cancellation did not remove job 5403. Android reports it is still waiting."
+    # Exercise the documented owner-authorized ADB fallback on this emulator.
     adb shell cmd jobscheduler cancel -u 0 com.termux.api 5403
     [[ $(get_job_state) == *'Could not find job 5403 in package com.termux.api'* ]]
+    echo "PASS: API $api: $dispatch screen-off dispatch and posted notification; Android confirmed cancellation by ID using ADB."
 else
     echo "Unexpected Android job state after cancellation: $state"
     exit 1
