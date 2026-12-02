@@ -43,5 +43,9 @@
       );
 
       nixosModules.default = import ./glados-checkin.nix self;
+      checks.x86_64-linux.ledger-timer = import ./tests/nixos/ledger-timer.nix {
+        pkgs = pkgsFor "x86_64-linux";
+        project = self;
+      };
     };
 }
