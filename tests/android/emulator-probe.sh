@@ -41,6 +41,11 @@ done
 private tail -n 20 "$home/accept.log"
 private test -f "$home/registered"
 adb shell input keyevent KEYCODE_SLEEP
+for _ in {1..10}; do
+    if adb shell dumpsys power | grep -F 'mWakefulness=Asleep' > /dev/null; then break; fi
+    sleep 1
+done
+adb shell dumpsys power | grep -F 'mWakefulness=Asleep' > /dev/null
 adb shell cmd jobscheduler run -f com.termux.api 5403
 receipt="$home/.local/state/glados-termux-probe/last-run"
 for _ in {1..45}; do

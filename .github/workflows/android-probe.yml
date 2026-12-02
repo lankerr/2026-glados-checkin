@@ -27,5 +27,5 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
-          target: default
+          target: google_apis
           script: bash tests/android/emulator-probe.sh
