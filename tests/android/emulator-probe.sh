@@ -8,13 +8,21 @@ adb shell am start -n com.termux/.app.TermuxActivity
 home=/data/data/com.termux/files/home
 private() { adb shell run-as com.termux "$@"; }
 for _ in {1..60}; do
-    if private test -x /data/data/com.termux/files/usr/bin/bash && private test -d "$home"; then break; fi
+    if adb shell pidof bash >/dev/null && private test -d "$home"; then break; fi
     sleep 2
 done
 private test -x /data/data/com.termux/files/usr/bin/bash
-# adb exec-in doesn't preserve shell quoting across its argument boundary:
-# send the complete, quoted command as a single remote command.
-put() { adb exec-in "run-as com.termux sh -c 'cat > $home/$1'" < "$2"; }
+adb shell pidof bash >/dev/null
+# Stage the file as adb's shell user, then open the destination as the app user.
+# Checking the digest catches truncated transfers before scheduling a job.
+put() {
+    local stage="/data/local/tmp/glados-$1"
+    adb push "$2" "$stage"
+    adb shell "cat '$stage' | run-as com.termux tee '$home/$1' >/dev/null"
+    local digest
+    digest=$(sha256sum "$2" | cut -d' ' -f1)
+    private sha256sum "$home/$1" | grep -F "$digest" >/dev/null
+}
 put probe-job.sh termux/probe-job.sh
 private chmod 700 "$home/probe-job.sh"
 cat > "$RUNNER_TEMP/accept.sh" <<'TERMUX'
