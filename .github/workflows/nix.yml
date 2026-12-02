@@ -8,9 +8,24 @@ on:
       - 'update_streak.py'
       - '.gitattributes'
       - '.github/workflows/nix.yml'
+      - 'tests/nixos/**'
 permissions:
   contents: read
 jobs:
+  ledger-vm:
+    name: NixOS timer and journal (VM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Give the isolated Nix build user access to KVM
+        run: sudo chmod a+rw /dev/kvm
+      - name: Boot NixOS and verify the service, journal and calendar timer
+        run: |
+          docker run --rm --device /dev/kvm --mount "type=bind,source=$PWD,target=/src,readonly" -w /src nixos/nix:2.28.5 \
+            nix --extra-experimental-features "nix-command flakes" build --no-link -L \
+            --option sandbox false --option system-features "kvm nixos-test benchmark big-parallel" \
+            'path:/src#checks.x86_64-linux.ledger-timer'
   deploy-check:
     runs-on: ubuntu-latest
     timeout-minutes: 15

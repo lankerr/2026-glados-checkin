@@ -24,6 +24,9 @@ let
 in
 assert ledger.config.systemd.services.glados-checkin.serviceConfig.ExecStart == "${ledger.config.services.glados-checkin.package}/bin/glados-ledger";
 assert ledger.config.systemd.timers.glados-checkin.timerConfig.OnCalendar == [ "*-*-* 18:45:00" ];
+assert ledger.config.systemd.services.glados-checkin.description == "GLaDOS Read-only Ledger";
+assert ledger.config.systemd.timers.glados-checkin.description == "Timer for GLaDOS Read-only Ledger";
+assert service.description == "GLaDOS Automatic Check-in";
 assert timer.OnCalendar == [ "*-*-* 09:30:00" ];
 assert service.environment.GLADOS_COOKIE == "demo";
 assert !(service.serviceConfig ? EnvironmentFile);
