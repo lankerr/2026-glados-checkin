@@ -1,3 +1,4 @@
 termux/*.sh text eol=lf
+tests/android/*.sh text eol=lf
 .github/scripts/*.sh text eol=lf
 *.nix text eol=lf

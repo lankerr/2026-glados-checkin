@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Disposable Android Emulator only. Test the real Termux app/service boundary.
+set -euo pipefail
+test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+adb install "$RUNNER_TEMP/termux.apk"
+adb install "$RUNNER_TEMP/termux-api.apk"
+adb shell am start -n com.termux/.app.TermuxActivity
+home=/data/data/com.termux/files/home
+private() { adb shell run-as com.termux "$@"; }
+for _ in {1..60}; do
+    if private test -x /data/data/com.termux/files/usr/bin/bash && private test -d "$home"; then break; fi
+    sleep 2
+done
+private test -x /data/data/com.termux/files/usr/bin/bash
+# adb exec-in doesn't preserve shell quoting across its argument boundary:
+# send the complete, quoted command as a single remote command.
+put() { adb exec-in "run-as com.termux sh -c 'cat > $home/$1'" < "$2"; }
+put probe-job.sh termux/probe-job.sh
+private chmod 700 "$home/probe-job.sh"
+cat > "$RUNNER_TEMP/accept.sh" <<'TERMUX'
+set -eu
+cd "$HOME"
+exec >accept.log 2>&1
+trap 'echo $? > "$HOME/accept.exit"' EXIT
+export DEBIAN_FRONTEND=noninteractive
+apt-get -o Acquire::Retries=2 update
+apt-get install -y termux-api
+# The emulator was freshly provisioned and has no existing jobs.
+termux-job-scheduler --job-id 5403 --script "$HOME/probe-job.sh" --period-ms 86400000 --network any --persisted true
+termux-job-scheduler --pending | grep 'Job 5403:'
+touch registered
+TERMUX
+put accept.sh "$RUNNER_TEMP/accept.sh"
+# Use the foreground Termux terminal, not the adb shell identity, for Termux APIs.
+type_command() { adb shell input text "$1"; adb shell input keyevent 66; }
+type_command 'bash%saccept.sh'
+for _ in {1..150}; do
+    if private test -f "$home/accept.exit"; then break; fi
+    sleep 2
+done
+private tail -n 20 "$home/accept.log"
+private test -f "$home/registered"
+adb shell input keyevent KEYCODE_SLEEP
+adb shell cmd jobscheduler run -f com.termux.api 5403
+receipt="$home/.local/state/glados-termux-probe/last-run"
+for _ in {1..45}; do
+    if private grep -q 'notification=accepted' "$receipt"; then break; fi
+    sleep 2
+done
+private cat "$receipt"
+private grep -q 'notification=accepted' "$receipt"
+adb shell dumpsys notification --noredact > "$RUNNER_TEMP/emulator-notifications"
+grep -Fq 'GLaDOS 调度测试' "$RUNNER_TEMP/emulator-notifications"
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell am start -n com.termux/.app.TermuxActivity
+cat > "$RUNNER_TEMP/cancel.sh" <<'TERMUX'
+set -eu
+termux-job-scheduler --cancel --job-id 5403
+jobs=$(termux-job-scheduler --pending)
+echo "$jobs"
+if grep -q 'Job 5403:' <<< "$jobs"; then exit 1; fi
+touch "$HOME/cancelled"
+TERMUX
+put cancel.sh "$RUNNER_TEMP/cancel.sh"
+type_command 'bash%scancel.sh'
+for _ in {1..15}; do
+    if private test -f "$home/cancelled"; then break; fi
+    sleep 2
+done
+private test -f "$home/cancelled"
+echo 'PASS: API 30 emulator: registered, forced dispatch with screen off, receipt + posted notification, cancelled by ID.'
