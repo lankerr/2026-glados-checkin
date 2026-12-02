@@ -49,11 +49,9 @@ def format_streak(count, last_date, today):
     return report
 
 
-def notify_termux(confirmed, total, failed):
+def notify_termux(counts, failed):
     title = 'GLaDOS 流水读取异常' if failed else 'GLaDOS 流水核对完成'
-    body = (f'今日已确认签到入账 {confirmed}/{total} 个账号。' if total else '请检查本机配置。')
-    if total and confirmed < total:
-        body += '其余账号请打开官网核对。'
+    body = counts or '请检查本机配置。'
     if not send_local_notification(title, body):
         print(f'本地通知命令未成功。{title}。{body}')
 
@@ -81,6 +79,8 @@ def main(*, termux_notify=False):
     details = []
     failed = False
     confirmed = 0
+    unread = 0
+    counts = ''
     if not cookies:
         details.append('❌ GLADOS_COOKIE 为空或格式无法解析，请检查当前环境的配置。')
         failed = True
@@ -98,7 +98,10 @@ def main(*, termux_notify=False):
             else:
                 line = f'❌ 积分流水读取失败：{client.points_error}。今日入账待核对。'
                 failed = True
+                unread += 1
             details.append(f'账号 {index}：{line}' if len(cookies) > 1 else line)
+        counts = checkin.ledger_counts_text(confirmed, len(cookies) - confirmed - unread, unread)
+        details.insert(0, f'{today}（北京时间）：{counts}')
 
     report = '\n\n'.join(details)
     print(report)
@@ -111,7 +114,7 @@ def main(*, termux_notify=False):
                 '日期按北京时间，同一天只统计一次，流水来源无法归属到某个脚本。\n'
             )
     if termux_notify:
-        notify_termux(confirmed, len(cookies), failed)
+        notify_termux(counts, failed)
     return int(failed)
 
 

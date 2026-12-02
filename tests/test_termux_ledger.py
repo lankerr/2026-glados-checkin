@@ -32,7 +32,7 @@ class TermuxLedgerTests(unittest.TestCase):
                     run.side_effect = result
                 else:
                     run.return_value = result
-                update_streak.notify_termux(1, 2, False)
+                update_streak.notify_termux('已确认签到入账 1/2；待确认 1', False)
                 self.assertIn('本地通知命令未成功', output.getvalue())
                 self.assertIn('1/2', output.getvalue())
                 self.assertEqual(run.call_count, int(bool(binary)))
@@ -58,7 +58,7 @@ class TermuxLedgerTests(unittest.TestCase):
                 client.exchange.assert_not_called()
             args = run.call_args.args[0]
             self.assertIn('GLaDOS 流水读取异常', args)
-            self.assertIn('1/2', args[-1])
+            self.assertEqual(args[-1], '已确认签到入账 1/2；读取失败 1')
             self.assertNotIn('private', str(args) + output.getvalue())
             self.assertIn('HTTP 403', output.getvalue())
 
