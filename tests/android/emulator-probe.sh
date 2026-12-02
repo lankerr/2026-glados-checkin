@@ -102,12 +102,13 @@ for _ in {1..15}; do
     sleep 2
 done
 private test -f "$home/cancelled"
-private cat "$home/cancel.log"
+cancel_log=$(private cat "$home/cancel.log")
+echo "$cancel_log"
 get_job_state() { adb shell cmd jobscheduler get-job-state com.termux.api 5403 2>&1 || true; }
 state=$(get_job_state)
 if [[ "$state" == *'Could not find job 5403 in package com.termux.api'* ]]; then
     echo "PASS: API $api: $dispatch screen-off dispatch and posted notification; Android confirmed cancellation by ID."
-elif [[ $api == 30 && "$state" == *waiting* ]] && private grep -Fq 'Unsupported argument type: --el api_server_starttime' "$home/cancel.log"; then
+elif [[ $api == 30 && "$state" == *waiting* && "$cancel_log" == *'Unsupported argument type: --el api_server_starttime'* ]]; then
     echo "::warning::API 30: screen-off dispatch ($dispatch) and notification verified. Termux reported a protocol error; Android still lists job 5403. Cancellation unverified on this version pair."
     # Clean up only this probe on this disposable emulator.
     adb shell cmd jobscheduler cancel -u 0 com.termux.api 5403
