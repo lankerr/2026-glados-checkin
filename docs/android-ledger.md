@@ -91,4 +91,6 @@ adb shell cmd jobscheduler cancel -u 0 com.termux.api 5403
 adb shell cmd jobscheduler get-job-state -u 0 com.termux.api 5403
 ```
 
+[查看 Android 11 模拟器通知栏截图](../images/android-scheduler-notification-api30.png)。图中「GLaDOS 调度测试」由熄屏期间自然启动的脚本发送；上方还保留了同次测试中的两条 Termux:API 错误通知。
+
 真机反馈请集中到 [Issue #40](https://github.com/lankerr/2026-glados-checkin/issues/40)：安卓与 Termux 版本、测试通知是否可见、锁屏后是否按计划运行、取消后编号是否消失。无需提供账号或完整日志。
