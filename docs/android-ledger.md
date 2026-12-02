@@ -68,7 +68,7 @@ termux-job-scheduler --job-id 5403 --script "$PWD/termux/probe-job.sh" --period-
 termux-job-scheduler --pending
 ```
 
-记下注册时间，锁屏后让手机自然调度。15 分钟是请求的间隔，不是送达期限。解锁后查看：
+记下锁屏时间，让手机自然调度。15 分钟是请求的间隔，实际执行可能更晚。再记下亮屏时间，解锁后查看：
 
 ```sh
 cat ~/.local/state/glados-termux-probe/last-run
@@ -76,6 +76,8 @@ termux-job-scheduler --cancel --job-id 5403
 termux-job-scheduler --pending
 ```
 
-请检查 `started_utc` 是否比本次注册时间晚；旧回执不算本次启动。`notification=accepted` 表示通知命令成功返回，仍要在手机上确认通知栏是否出现「GLaDOS 调度测试」。`failed` 表示脚本已启动但通知命令失败；`pending` 表示脚本写下启动回执后，还没有写下通知结果。没有新回执时只记录观察时长，不断言任务永远不会启动。取消后确认只移除了自己的测试编号。向 #40 回报这几点即可，无需公开其他任务、账号或完整系统日志。
+把 `started_utc` 换算成手机当地时间，与锁屏、亮屏时间比较。只有落在两者之间的本次回执，才能确认脚本在熄屏时启动。如果时间相同、早于锁屏或晚于亮屏，请写「熄屏执行待确认」。
+
+`notification=accepted` 表示通知命令成功返回，请另行确认通知栏是否出现「GLaDOS 调度测试」。`failed` 表示脚本已启动但通知命令失败，`pending` 表示脚本写下启动回执后还在等待通知结果。没有新回执时记录观察时长即可。取消后核对测试编号是否消失。
 
 真机反馈请集中到 [Issue #40](https://github.com/lankerr/2026-glados-checkin/issues/40)：安卓与 Termux 版本、测试通知是否可见、锁屏后是否按计划运行、取消后编号是否消失。无需提供账号或完整日志。
