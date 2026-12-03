@@ -54,6 +54,7 @@ class StreakReportTests(unittest.TestCase):
                 self.assertEqual([c.kwargs['headers']['Cookie'] for c in calls], [first, second])
                 self.assertIn('账号 1：❌ 积分流水读取失败：HTTP 403', summary)
                 self.assertIn('账号 2：前 10 条可见流水中无明确签到入账', summary)
+                self.assertIn('已确认签到入账 0/2；待确认 1；读取失败 1', summary)
                 self.assertNotIn('private', summary + log)
 
     def test_invalid_configuration_does_not_issue_requests(self):
@@ -117,4 +118,5 @@ class StreakReportTests(unittest.TestCase):
             self.assertIn('最近可见签到为 2026-11-18', report)
             self.assertIn('连续 2 天', report)
             self.assertIn('今日签到入账仍待确认', report)
+            self.assertIn('2026-11-19（北京时间）：已确认签到入账 0/1；待确认 1', report)
             self.assertNotIn('synthetic-private-cookie', report)
