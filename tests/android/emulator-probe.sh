@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Disposable Android Emulator only. Test the real Termux app/service boundary.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Android probe failed at line $LINENO" >&2' ERR
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
 adb install "$RUNNER_TEMP/termux.apk"
 adb install "$RUNNER_TEMP/termux-api.apk"
@@ -9,15 +10,27 @@ if (( api >= 33 )); then
     adb shell pm grant com.termux android.permission.POST_NOTIFICATIONS
     adb shell pm grant com.termux.api android.permission.POST_NOTIFICATIONS
 fi
-adb shell am start -n com.termux/.app.TermuxActivity
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell am start -W -n com.termux/.app.TermuxActivity
 home=/data/data/com.termux/files/home
 private() { adb shell run-as com.termux "$@"; }
+terminal_ready() {
+    private test -d "$home" &&
+        private test -x /data/data/com.termux/files/usr/bin/bash &&
+        adb shell pidof bash >/dev/null
+}
 for _ in {1..60}; do
-    if adb shell pidof bash >/dev/null && private test -d "$home"; then break; fi
+    if terminal_ready; then break; fi
     sleep 2
 done
-private test -x /data/data/com.termux/files/usr/bin/bash
-adb shell pidof bash >/dev/null
+if ! terminal_ready; then
+    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+    private ls -ld "$home" /data/data/com.termux/files/usr/bin/bash || true
+    adb shell df -h /data
+    adb logcat -d | grep -Ei 'TermuxInstaller|bootstrap|AndroidRuntime|FATAL EXCEPTION' | tail -n 50 || true
+    exit 1
+fi
 # Stage the file as adb's shell user, then open the destination as the app user.
 # Checking the digest catches truncated transfers before scheduling a job.
 put() {
@@ -29,6 +42,8 @@ put() {
     private sha256sum "$home/$1" | grep -F "$digest" >/dev/null
 }
 put probe-job.sh termux/probe-job.sh
+put bootstrap.sh termux/bootstrap.sh
+put init-config.py termux/init-config.py
 private chmod 700 "$home/probe-job.sh"
 cat > "$RUNNER_TEMP/accept.sh" <<'TERMUX'
 set -eu
@@ -37,7 +52,15 @@ exec >accept.log 2>&1
 trap 'echo $? > "$HOME/accept.exit"' EXIT
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=2 update
-apt-get install -y termux-api
+bash bootstrap.sh
+config="$HOME/.config/glados-termux/env"
+test "$(stat -c %a "$config")" = 600
+echo '# retained during second installation' >> "$config"
+before=$(sha256sum "$config")
+bash bootstrap.sh
+test "$(sha256sum "$config")" = "$before"
+python -c 'import requests'
+echo 'PASS: installed ledger dependencies and preserved the private config on repeat'
 touch ready
 while [ ! -f register-now ]; do sleep 1; done
 termux-job-scheduler --job-id 5403 --script "$HOME/probe-job.sh" --period-ms 86400000 --network none --persisted true
@@ -47,7 +70,7 @@ put accept.sh "$RUNNER_TEMP/accept.sh"
 # Use the foreground Termux terminal, not the adb shell identity, for Termux APIs.
 type_command() { adb shell input text "$1"; adb shell input keyevent 66; }
 type_command 'bash%saccept.sh'
-for _ in {1..150}; do
+for _ in {1..300}; do
     if private test -f "$home/ready" || private test -f "$home/accept.exit"; then break; fi
     sleep 2
 done

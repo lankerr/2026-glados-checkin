@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'termux/probe-job.sh'
+      - 'termux/bootstrap.sh'
+      - 'termux/init-config.py'
       - 'tests/android/**'
       - '.github/workflows/android-probe.yml'
 permissions:

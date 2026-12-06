@@ -5,21 +5,20 @@
 ## 第一次使用
 
 1. 安装 Termux。想收本地通知的，请从与 Termux 相同的发行渠道安装 Termux:API 安卓应用，并允许系统通知。仅看终端结果也可以使用此脚本。[Termux:API 安装说明](https://github.com/termux/termux-api#installation)
-2. 在 Termux 中下载项目并安装依赖。
+2. 在 Termux 中下载项目，运行安装脚本。它安装 Python、pip、requests 和 Termux:API 命令，并打印私有配置文件的位置。重复运行会保留已有配置。每日任务由下方的可选步骤注册。
 
    ```sh
-   pkg install git python termux-api nano
+   pkg install git nano
    git clone https://github.com/lankerr/2026-glados-checkin.git
    cd 2026-glados-checkin
-   python -m pip install requests
+   bash termux/bootstrap.sh
    ```
 
    可先运行 `python update_streak.py --test-notification`。它不需要 Cookie，也不访问官网。若提示命令已接受，请查看通知栏能否看到“GLaDOS 通知测试”；若命令失败，检查 Termux:API、权限和命令来源。命令返回 0 不能证明手机已经显示通知。
 
-3. 在仓库根目录运行初始化命令。它只创建本机配置模板，不安装依赖、不加载 Cookie，也不注册后台任务。
+3. 用编辑器打开安装脚本显示的配置文件。下面是默认路径。如果已经手动装好依赖，单独运行 `python termux/init-config.py` 也可以创建模板。
 
    ```sh
-   python termux/init-config.py
    nano ~/.config/glados-termux/env
    ```
 
