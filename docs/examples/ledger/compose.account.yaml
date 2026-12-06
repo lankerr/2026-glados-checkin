@@ -1,0 +1,10 @@
+services:
+  ledger:
+    build:
+      context: ../../..
+      dockerfile: docs/examples/ledger/Dockerfile
+    command: ["python", "update_streak.py"]
+    env_file:
+      - ${GLADOS_LEDGER_ENV:?Set GLADOS_LEDGER_ENV to the absolute path of the private account env file}
+    read_only: true
+    restart: "no"
