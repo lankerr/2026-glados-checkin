@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Disposable Android Emulator only. Test the real Termux app/service boundary.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Android probe failed at line $LINENO" >&2' ERR
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
 adb install "$RUNNER_TEMP/termux.apk"
 adb install "$RUNNER_TEMP/termux-api.apk"
@@ -12,12 +13,16 @@ fi
 adb shell am start -n com.termux/.app.TermuxActivity
 home=/data/data/com.termux/files/home
 private() { adb shell run-as com.termux "$@"; }
+terminal_ready() {
+    private test -d "$home" &&
+        private test -x /data/data/com.termux/files/usr/bin/bash &&
+        adb shell pidof bash >/dev/null
+}
 for _ in {1..60}; do
-    if adb shell pidof bash >/dev/null && private test -d "$home"; then break; fi
+    if terminal_ready; then break; fi
     sleep 2
 done
-private test -x /data/data/com.termux/files/usr/bin/bash
-adb shell pidof bash >/dev/null
+terminal_ready
 # Stage the file as adb's shell user, then open the destination as the app user.
 # Checking the digest catches truncated transfers before scheduling a job.
 put() {
