@@ -35,6 +35,16 @@ jobs:
       - run: docker build -f docs/examples/ledger/Dockerfile -t glados-ledger-guide .
       - run: docker run --rm --network none --read-only glados-ledger-guide
       - run: docker run --rm --network none --read-only --tmpfs /tmp glados-ledger-guide python -m unittest discover -s tests -p test_update_streak.py
+      - name: Check that the account Compose entry point requires account data
+        run: |
+          export GLADOS_LEDGER_ENV="$RUNNER_TEMP/empty-account.env"
+          echo 'GLADOS_COOKIE=' > "$GLADOS_LEDGER_ENV"
+          compose=(docker compose -p ledger-account -f docs/examples/ledger/compose.account.yaml)
+          "${compose[@]}" build ledger
+          rc=0
+          "${compose[@]}" run --rm ledger > "$RUNNER_TEMP/ledger-output" || rc=$?
+          test "$rc" = 1
+          grep -F 'GLADOS_COOKIE 为空' "$RUNNER_TEMP/ledger-output"
 
   package:
     runs-on: ubuntu-latest

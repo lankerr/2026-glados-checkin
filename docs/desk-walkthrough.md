@@ -92,6 +92,23 @@ docker run --rm --platform linux/arm64 --network none --read-only glados-ledger-
 
 **飞牛和群晖分别有什么依据？** @DyeDye-diyung 报告在自己的飞牛系统中使用了修改过的脚本。@Takdrift 询问群晖并表示准备试用，讨论里尚无群晖实机结果。本次容器实验覆盖 Python 运行和账本判断；NAS 面板安装、定时唤醒、官网登录及消息送达仍需要对应设备验证。感谢两位分享使用背景，也感谢 @luckyboychn-ship 提醒本地运行仍可能遇到人工验证。[NAS 讨论 #51](https://github.com/lankerr/2026-glados-checkin/issues/51)
 
+<a id="nas-account"></a>
+
+### 在 NAS 上核对本人账号
+
+在 NAS 上选择只有你能访问的目录保存账号文件。从仓库根目录执行以下命令，创建文件后，用本机编辑器填写 `GLADOS_COOKIE='自己的 Cookie'`。需要指定浏览器标识时另起一行填写 `GLADOS_USER_AGENT='自己的 User-Agent'`。这个文件只供核对流水的容器使用。能管理 Docker 的人也能查看运行中容器的环境变量。
+
+```sh
+export GLADOS_LEDGER_ENV="$HOME/.config/glados-nas/ledger.env"
+(umask 077 && mkdir -p "$(dirname "$GLADOS_LEDGER_ENV")" && touch "$GLADOS_LEDGER_ENV")
+chmod 600 "$GLADOS_LEDGER_ENV"
+vi "$GLADOS_LEDGER_ENV"
+docker compose -p glados-account -f docs/examples/ledger/compose.account.yaml build ledger
+docker compose -p glados-account -f docs/examples/ledger/compose.account.yaml run --rm ledger
+```
+
+查看输出中的北京时间日期和「已确认签到入账」「待确认」「读取失败」账号数。计划任务每次从仓库目录执行最后一条命令，并设置同一个 `GLADOS_LEDGER_ENV` 绝对路径。读到账本后程序即退出。感谢 @badpinkman 提出 NAS 部署需求。[账号 Compose 配置](examples/ledger/compose.account.yaml) · [讨论 #45](https://github.com/lankerr/2026-glados-checkin/issues/45)
+
 ## 五、日报、NixOS 和两条外部 PR
 
 | 想了解什么 | 这次查到了什么 | 致谢 |

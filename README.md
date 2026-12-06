@@ -61,7 +61,7 @@
 | 先确认 Cookie 是否有效 | [只读诊断](#diagnostics) | 只查询状态，不签到、不兑换、不推送 |
 | 在安卓手机核对今天有没有入账 | [Termux 流水核对](docs/android-ledger.md) | 查询今天带签到标签的正积分，通知栏和终端都能看结果 |
 | 用 NixOS 管理签到任务和凭据 | [systemd 服务配置](docs/usage.md#nixos) | 服务启动时从指定文件读取 Cookie，可选用自己的软件包 |
-| 想在 NAS 先试 Docker | [Docker / Compose 示例](docs/desk-walkthrough.md#container) | 用模拟流水验收容器和日志 |
+| 想在 NAS 上用 Docker | [断网样例](docs/desk-walkthrough.md#container) · [查询本人账号](docs/desk-walkthrough.md#nas-account) | 先用样例检查容器，再用独立配置核对自己的流水 |
 
 > Actions 定时默认**只读核对**，不是云端首次签到；本地成功记录不代表普遍或长期保证。[查看运行边界](#status)
 
