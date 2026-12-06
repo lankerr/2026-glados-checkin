@@ -44,27 +44,32 @@
 <a id="quick-start"></a>
 ## 快速开始
 
-> [!IMPORTANT]
-> 完整签到模式默认启用 `EXCHANGE_PLAN=plan500` 积分自动兑换。不希望兑换时先设 `off`；只读模式不会兑换。
+### 桌面用户默认使用签到工作台
+
+1. 下载 **[工作台 0.2.2](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.11.26)**。Chrome / Edge 选文件名带 `chromium` 的 ZIP，Firefox 140 及以上选 `firefox`。解压到固定文件夹。
+2. Chrome / Edge 打开扩展管理页，启用「开发者模式」，选「加载已解压的扩展程序」，选中含 `manifest.json` 的文件夹。Firefox 打开 `about:debugging#/runtime/this-firefox`，选「临时载入附加组件」并打开 `manifest.json`；重启后需重新载入。[分步截图](docs/desk-walkthrough.md)
+3. 在工作台选已登录的域名，点 **去官网签到**，在官网确认账号并完成页面要求的验证。回工作台点 **核对官网流水**，看到「官网已有签到入账」即可。今天已签过的，直接核对即可。工作台复用浏览器登录状态，无需复制 Cookie。
 
 ### 选择你的使用方式
 
-[签到方案和逐项致谢](docs/checkin-options.md)汇总了现有工具、签到工作台 0.2.1 的安装方法和社区方案进展。
-
-[工作台图解与 NAS 容器实验](docs/desk-walkthrough.md)包含安装截图、积分流水对照和可在 Docker 复跑的只读示例。
+[签到方案与逐项致谢](docs/checkin-options.md)列出了各平台入口和社区提案进展。
 
 | 你想做什么 | 推荐入口 | 会发生什么 |
 | --- | --- | --- |
-| 在自己的电脑尝试签到 | [本地运行](#local) | 接口签到；遇到特定验证拒绝时尝试本地浏览器通道 |
+| 已部署本地脚本，想核对运行配置 | [本地脚本](#local) | 完整模式含积分兑换选项，查看配置后再运行 |
 | 不开电脑，只核对状态 | [GitHub Actions](#actions) | 定时读取积分、剩余天数并推送，不代表完成签到 |
 | 先确认 Cookie 是否有效 | [只读诊断](#diagnostics) | 只查询状态，不签到、不兑换、不推送 |
-| 浏览器工作台（推荐） | [签到工作台 0.2.1](webextension/README.md) | 可选每日提醒 → 一键开官网由本人完成签到/验证 → 5 域名精准核对今日流水（Chrome / Edge / Firefox） |
-| 安卓手机（草稿） | [Termux 实验说明](docs/android-termux.md) | 通知摘要已离线测试，设备唤醒和通知送达仍待真机验收 |
+| 在安卓手机核对今天有没有入账 | [Termux 流水核对](docs/android-ledger.md) | 查询今天带签到标签的正积分，通知栏和终端都能看结果 |
+| 用 NixOS 管理签到任务和凭据 | [systemd 服务配置](docs/usage.md#nixos) | 服务启动时从指定文件读取 Cookie，可选用自己的软件包 |
+| 想在 NAS 先试 Docker | [Docker / Compose 示例](docs/desk-walkthrough.md#container) | 用模拟流水验收容器和日志 |
 
 > Actions 定时默认**只读核对**，不是云端首次签到；本地成功记录不代表普遍或长期保证。[查看运行边界](#status)
 
 <a id="local"></a>
 ### 1. 本地运行
+
+> [!IMPORTANT]
+> 本节的完整签到模式默认启用 `EXCHANGE_PLAN=plan500` 积分自动兑换。不希望兑换时先设 `off`。
 
 需要 Python 和可用的 Chrome / Edge。先下载仓库，在自己的电脑中安装依赖：
 
@@ -91,7 +96,7 @@ $env:CHECKIN_DIAGNOSTIC_ONLY = "false"
 python checkin.py
 ```
 
-运行可能短暂打开浏览器窗口。失败或响应不明确时，先核对官网记录，不要并发或反复补签。已配置好的用户无需为阅读本次文档而重新部署。
+遇到人机验证时，默认停止并提示本人去官网。失败或响应不明确时，先核对官网记录，不要并发或反复补签。已配置好的用户无需为阅读本次文档而重新部署。
 
 <details>
 <summary>Windows 安装脚本与定时任务</summary>
@@ -147,11 +152,11 @@ python checkin.py
 ## 当前运行边界
 
 - **验证由服务端决定。** 本地成功记录不是通用保证；云端只读成功、单元测试通过或“今日已签到”，都不等于自动首次签到成功。本项目不提供打码或绕过方案。
-- **重复运行不保证幂等。** 当前浏览器流程在响应丢失等模糊结果下可能再次提交；不要把“没收到响应”理解为“没提交”。
-- **多账号需谨慎。** 当前浏览器通道共用持久化 profile，存在残留会话混用风险，并非已经证实混用。安全收紧方案见 [Draft PR #38](https://github.com/lankerr/2026-glados-checkin/pull/38)，不能把未合并方案当成已部署功能。
+- **重复运行不保证幂等。** API 响应不明时，本轮只查流水；人工浏览器已放行提交却没有明确回执时，保留本机待核对标记。不同设备之间不共享这些记录。
+- **多账号浏览器隔离。** 本机可选的[人工浏览器入口](docs/usage.md#manual-browser)每次创建临时目录并核对账号，不读取旧目录。后台任务不会替人完成验证。
 - **积分不是脚本承诺。** 低积分与请求失败是两回事；部分账号页面提示 `Free cap max 2`。实际奖励以控制台为准，付费不保证高积分或免除验证，不建议为了排查而购买套餐。
 - **流水有观察范围。** 当前代码只检查返回流水的前 10 条，筛选北京时间当天正变动并排除 exchange/refund。通知中的“今日加分”不是完整当日合计，也不能唯一关联本次请求。
-- **Nix 凭据需另行处理。** 当前模块的明文配置可能进入 Nix store；[NixOS 示例](docs/usage.md#nixos)是接口参考，不是安全秘密注入方案。
+- **Nix 凭据需另行处理。** 在 Nix 表达式填写的凭据可能进入 Nix store。请按 [NixOS 示例](docs/usage.md#nixos)使用运行时凭据文件；只想查流水可选 ledger 模式。
 
 更多观察与反馈：[Issue #37](https://github.com/lankerr/2026-glados-checkin/issues/37) · [积分讨论 #28](https://github.com/lankerr/2026-glados-checkin/issues/28) · [历史观察记录](docs/status-notes.md) · [历史更新](docs/changelog.md)
 

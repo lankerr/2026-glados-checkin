@@ -2,23 +2,21 @@
 # -*- coding: utf-8 -*-
 """Report the latest consecutive check-in dates visible in the points ledger."""
 
+import argparse
 import os
+import shutil
+import subprocess
 import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 import checkin
 
-CHECKIN_LABELS = {'system:checkin', 'checkin', 'check-in', 'check_in'}
-
 
 def visible_streak(entries, today):
     credited_dates = set()
     for entry in entries:
-        if entry.get('business') not in CHECKIN_LABELS:
-            continue
-        amount = checkin.parse_finite_number(entry.get('change'))
-        if amount is None or amount <= 0:
+        if not checkin.is_credited_checkin(entry):
             continue
         try:
             entry_date = date.fromisoformat(entry.get('date') or '')
@@ -39,7 +37,10 @@ def visible_streak(entries, today):
 
 
 def describe_streak(entries, today):
-    count, last_date = visible_streak(entries, today)
+    return format_streak(*visible_streak(entries, today), today)
+
+
+def format_streak(count, last_date, today):
     if last_date is None:
         return '前 10 条可见流水中无明确签到入账，签到状态待确认。'
     report = f'最近可见签到为 {last_date}，截至该日可见流水连续 {count} 天。'
@@ -48,12 +49,40 @@ def describe_streak(entries, today):
     return report
 
 
-def main():
+def notify_termux(counts, failed):
+    title = 'GLaDOS 流水读取异常' if failed else 'GLaDOS 流水核对完成'
+    body = counts or '请检查本机配置。'
+    if not send_local_notification(title, body):
+        print(f'本地通知命令未成功。{title}。{body}')
+
+
+def send_local_notification(title, body):
+    binary = shutil.which('termux-notification')
+    if binary:
+        try:
+            result = subprocess.run([binary, '--title', title, '--content', body],
+                                    timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return result.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return False
+
+
+def test_notification():
+    ok = send_local_notification('GLaDOS 通知测试', '这是本机测试消息，未查询账号或执行签到。')
+    print('通知命令已接受；请查看手机通知栏。' if ok else '通知命令未成功，请检查 Termux:API 和通知权限。')
+    return 0 if ok else 1
+
+
+def main(*, termux_notify=False):
     cookies = checkin.get_cookies()
     details = []
     failed = False
+    confirmed = 0
+    unread = 0
+    counts = ''
     if not cookies:
-        details.append('❌ GLADOS_COOKIE 为空或格式无法解析，请检查 Actions Secret。')
+        details.append('❌ GLADOS_COOKIE 为空或格式无法解析，请检查当前环境的配置。')
         failed = True
     elif not checkin.log_user_agent_configuration():
         details.append('❌ GLADOS_USER_AGENT 配置格式无效，请查看运行日志中的配置提示。')
@@ -63,11 +92,16 @@ def main():
         for index, cookie in enumerate(cookies, start=1):
             client = checkin.GLaDOS(cookie)
             if client.get_points():
-                line = describe_streak(client.recent_entries, today)
+                count, last_date = visible_streak(client.recent_entries, today)
+                line = format_streak(count, last_date, today)
+                confirmed += int(last_date == today)
             else:
                 line = f'❌ 积分流水读取失败：{client.points_error}。今日入账待核对。'
                 failed = True
+                unread += 1
             details.append(f'账号 {index}：{line}' if len(cookies) > 1 else line)
+        counts = checkin.ledger_counts_text(confirmed, len(cookies) - confirmed - unread, unread)
+        details.insert(0, f'{today}（北京时间）：{counts}')
 
     report = '\n\n'.join(details)
     print(report)
@@ -79,8 +113,15 @@ def main():
                 '只计入返回的前 10 条流水中明确标为签到的正变动。'
                 '日期按北京时间，同一天只统计一次，流水来源无法归属到某个脚本。\n'
             )
+    if termux_notify:
+        notify_termux(counts, failed)
     return int(failed)
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--test-notification', action='store_true', help='仅测试本地通知，无需账号')
+    modes.add_argument('--termux-notify', action='store_true', help='在安卓 Termux 通知栏显示入账账号数')
+    args = parser.parse_args()
+    sys.exit(test_notification() if args.test_notification else main(termux_notify=args.termux_notify))

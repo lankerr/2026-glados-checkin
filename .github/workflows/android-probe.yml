@@ -1,0 +1,37 @@
+name: Android scheduler probe
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'termux/probe-job.sh'
+      - 'termux/bootstrap.sh'
+      - 'termux/init-config.py'
+      - 'tests/android/**'
+      - '.github/workflows/android-probe.yml'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - name: Enable emulator acceleration
+        run: sudo chmod a+rw /dev/kvm
+      - name: Fetch pinned upstream Termux test APKs
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 'https://github.com/termux/termux-app/releases/download/v0.118.3/termux-app_v0.118.3%2Bgithub-debug_x86_64.apk' -o termux.apk
+          curl -fsSL --retry 3 'https://github.com/termux/termux-api/releases/download/v0.53.0/termux-api-app_v0.53.0%2Bgithub.debug.apk' -o termux-api.apk
+          echo '3550e61f4d9eb49b712fd1bd9519dc37085a4d8eb597c57a340f0a64859b7144  termux.apk' | sha256sum -c -
+          echo 'ecf916ff80ae751e65c092f51c055cce4de417ebeea8e449cd0f294afdbde39a  termux-api.apk' | sha256sum -c -
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          script: bash tests/android/emulator-probe.sh
