@@ -49,6 +49,8 @@ async function renderState() {
   if (!select.options.length) s.hosts.forEach(host => select.add(new Option(host, host)));
   select.value = s.host;
   el('reminder').checked = s.reminder;
+  el('indexOn').checked = s.indexWatch.enabled;
+  el('threshold').value = s.indexWatch.threshold;
   const activity = el('activity');
   activity.replaceChildren();
   for (const entry of s.activity) {
@@ -61,7 +63,7 @@ async function renderState() {
   el('noActivity').hidden = s.activity.length > 0;
 }
 function lock(value) {
-  for (const id of ['host', 'open', 'refresh', 'reminder', 'clear']) el(id).disabled = value;
+  for (const id of ['host', 'open', 'refresh', 'reminder', 'clear','indexOn','threshold','saveIndex']) el(id).disabled = value;
   if (!value) el('clear').disabled = !local?.activity?.length;
 }
 async function act(type, extra) {
@@ -70,8 +72,11 @@ async function act(type, extra) {
   if (type === 'host' || type === 'refresh') renderLedger(null);
   try {
     const result = await send(type, { host: local.host, ...extra });
+    if (type === 'host') el('indexResult').textContent = '';
+    if (type === 'indexPrefs') el('indexResult').textContent = result.error ? t(result.error)
+      : Number.isFinite(result.score) ? 'Current Index ' + format.format(result.score) + ' · ' + clock.format(result.updatedAt) + ' (UTC+8)' : '';
     if (type === 'refresh') renderLedger(result);
-    el('feedback').textContent = t(result.error || ({ open:'afterOpen', refresh:'read', host:'saved', clear:'cleared', reminder:'saved' })[type]);
+    el('feedback').textContent = t(result.error || ({ open:'afterOpen', refresh:'read', host:'saved', clear:'cleared', reminder:'saved', indexPrefs:'saved' })[type]);
   } catch { el('feedback').textContent = t('unavailable'); }
   finally {
     try { await renderState(); } catch { el('feedback').textContent = t('unavailable'); }
@@ -81,6 +86,10 @@ async function act(type, extra) {
 for (const id of ['open','refresh','clear']) el(id).addEventListener('click', () => act(id));
 el('host').addEventListener('change', () => act('host', { value:el('host').value }));
 el('reminder').addEventListener('change', () => act('reminder', { value:el('reminder').checked }));
+el('indexForm').addEventListener('submit', event => {
+  event.preventDefault();
+  act('indexPrefs', {enabled:el('indexOn').checked, threshold:el('threshold').valueAsNumber});
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     // Login cookies or the active container can change while the desk is away.

@@ -8,16 +8,16 @@
 
 ## 安装
 
-可从 **[Releases v2026.11.26](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.11.26)** 直接下载打包好的浏览器压缩包，或按文末命令从源码构建：
+可从 **[Releases v2026.12.06](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.12.06)** 直接下载打包好的浏览器压缩包，或按文末命令从源码构建：
 
 | 浏览器 | 安装包 | 安装入口 |
 | --- | --- | --- |
-| Chrome / Edge | `glados-desk-chromium-0.2.2.zip` | 解压，在 `chrome://extensions` 或 `edge://extensions` 开启开发者模式，选择「加载已解压的扩展程序」，选含 `manifest.json` 的文件夹 |
-| Firefox 140 及以上 | `glados-desk-firefox-0.2.2.zip` | 解压，打开 `about:debugging#/runtime/this-firefox`，点「临时载入附加组件」，选择 `manifest.json`。此包未签名，重启后需再次载入 |
+| Chrome / Edge | `glados-desk-chromium-0.3.0.zip` | 解压，在 `chrome://extensions` 或 `edge://extensions` 开启开发者模式，选择「加载已解压的扩展程序」，选含 `manifest.json` 的文件夹 |
+| Firefox 140 及以上 | `glados-desk-firefox-0.3.0.zip` | 解压，打开 `about:debugging#/runtime/this-firefox`，点「临时载入附加组件」，选择 `manifest.json`。此包未签名，重启后需再次载入 |
 
 安装后点击工具栏里的扩展图标，可打开完整工作台。源代码使用项目现有图标，两个浏览器包共用页面和读取逻辑。
 
-**从 0.2.1 升级。** 0.2.2 修复了官网返回字符串 `"0"` 时有效流水被判为读取失败的问题。Chrome / Edge 可将新版解压覆盖到原来加载扩展的文件夹，再到扩展管理页点「重新加载」，确认版本为 0.2.2。Firefox 重新临时载入新版的 `manifest.json`。[问题反馈 #58](https://github.com/lankerr/2026-glados-checkin/issues/58) · [修复 #60](https://github.com/lankerr/2026-glados-checkin/pull/60)
+**从 0.2.1 升级。** 0.2.2 修复了官网返回字符串 `"0"` 时有效流水被判为读取失败的问题。Chrome / Edge 可将新版解压覆盖到原来加载扩展的文件夹，再到扩展管理页点「重新加载」，确认版本为 0.3.0。Firefox 重新临时载入新版的 `manifest.json`。[问题反馈 #58](https://github.com/lankerr/2026-glados-checkin/issues/58) · [修复 #60](https://github.com/lankerr/2026-glados-checkin/pull/60)
 
 ## 第一次使用
 
@@ -25,6 +25,7 @@
 2. 在官网确认账号，完成签到及官网要求的验证。回到工作台，点 **核对官网流水**。如果你已通过现有本地任务签到，直接核对即可。
 3. 查看 **官网积分流水** 与 **本机操作记录**。后者只记录打开页面和读取流水等动作。官网可能只给余额、缺少业务标签或只返回最近的一部分流水，此时当天签到状态可能仍待确认。
 4. 需要通知时勾选 **北京时间 09:30**。首次安装默认关闭提醒。浏览器关闭或设备休眠会影响送达时间。
+5. 想按官网网络指数选择时间，可启用 **Current Index**，填阈值并点「保存并核对」。每 15 分钟在所选域名的一个普通签到页或网络页读取同源 `/api/user/network-insight`，取最近 24 小时内的 `data.current.score`，低于阈值时提醒。截止时间为北京时间 21:00。当天提醒过或工作台已核对到签到入账，就会停止当天的定时读取。[操作示例](../docs/starter.md)
 
 同一窗口存在多个匹配的签到标签页时，请保留要核对的一个。读取前后会核对官网账号，账号切换、失效或网络错误会清空本次展示。对于已迁移到 Railgun 的账号，这版没有对应站点适配。
 

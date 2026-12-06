@@ -5,13 +5,13 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 SOURCE = Path(__file__).resolve().parent
-ASSETS = ("console.html", "console.css", "console.js", "reader.js", "core.js", "background.js")
+ASSETS = ("console.html", "console.css", "console.js", "reader.js", "core.js", "index-watch.js", "background.js")
 
 
 def build(output, target):
     manifest = json.loads((SOURCE / "manifest.json").read_text("utf-8"))
     if target == "firefox":
-        manifest["background"] = {"scripts": ["core.js", "reader.js", "background.js"]}
+        manifest["background"] = {"scripts": ["core.js", "reader.js", "index-watch.js", "background.js"]}
         manifest["browser_specific_settings"] = {"gecko": {
             "id": "checkin-desk@lankerr.github.io",
             "strict_min_version": "140.0",

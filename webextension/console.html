@@ -16,4 +16,8 @@
   <table id="table" hidden><thead><tr><th data-i="time"></th><th data-i="type"></th><th class="amount" data-i="change"></th></tr></thead><tbody id="rows"></tbody></table><p id="empty" class="empty"></p></section>
   <section class="panel"><div class="panel-head"><h2 data-i="activity"></h2><button id="clear" class="link" data-i="clear" disabled></button></div><ol id="activity"></ol><p id="noActivity" class="empty" data-i="noActivity"></p></section></div>
   <section class="settings"><div><h2 data-i="remind"></h2><p data-i="remindHint"></p></div><label><input type="checkbox" id="reminder" disabled><span data-i="remindTime"></span></label></section>
+  <section class="panel index-settings"><h2>Current Index</h2><p data-i="indexHint"></p>
+    <form id="indexForm"><label><input id="indexOn" type="checkbox" disabled><span data-i="indexOn"></span></label>
+    <label><span data-i="indexBelow"></span> <input id="threshold" type="number" min="0" step="any" value="80" required disabled></label>
+    <button id="saveIndex" data-i="indexSave" disabled></button></form><p id="indexResult" role="status"></p></section>
 </main><script src="core.js"></script><script src="console.js"></script></body></html>
