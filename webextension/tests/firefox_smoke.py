@@ -63,6 +63,8 @@ def fixture(tls, requests):
                     mime = 'application/json'
                     if path == '/api/user/status':
                         body = json.dumps({'code':'0', 'data':{'email':'qa@example.test'}})
+                    elif path == '/api/user/network-insight':
+                        body = json.dumps({'code': 0, 'data': {'ready': True, 'current': {'score': 75}, 'updatedAt': int(time.time()*1000)-1000}})
                     elif path == '/api/user/points':
                         body = json.dumps({'code':'0', 'points':'17', 'history':[{
                             'time':int(time.time()*1000)-1000, 'business':'system:checkin','change':2}]})
@@ -118,6 +120,9 @@ def run(binary, geckodriver, archive, screenshot=None):
                     wait.until(lambda _: element('open').is_enabled())
                     assert element('points').text == '17', (element('feedback').text, requests)
                     assert 'q•••@example.test' in element('account').text
+                    element('indexOn').click()
+                    element('saveIndex').click()
+                    wait.until(lambda _: 'Current Index 75' in element('indexResult').text)
                     assert element('status').text == driver.execute_script("return browser.i18n.getMessage('confirmed')")
                     if screenshot:
                         if not driver.save_screenshot(str(screenshot)):

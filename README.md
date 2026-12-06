@@ -33,20 +33,24 @@
 
 [查看 Star History 交互页](https://www.star-history.com/#lankerr/2026-glados-checkin&Date) · [手绘图工具源码](https://github.com/star-history/star-history)
 
-**仓库总数：108 Stars · 347 Forks**
+<!-- repo-counts -->
+**2026-12-06 UTC · 116 Stars · 360 Forks · 0 Watchers**
+<!-- /repo-counts -->
 
-[![108 Stars and 347 official Forks, with 350 enumerable network records](docs/assets/star-fork-history.svg)](docs/star-fork-data.md)
+[![按日期累计的现存 Star 与可枚举 Fork 网络](docs/assets/star-fork-history.svg)](docs/star-fork-data.md)
 
-<sub>2026-11-16 静态快照 · Star History 官方手绘组件 · Stars 108；官方 Fork 总数快照 347，递归可枚举 Fork 网络 350（含间接 Fork）。两者口径不同、差异原因未定；图不会自动更新。[数据口径与 CSV](docs/star-fork-data.md)</sub>
+<sub>曲线根据现存记录的创建日期重建。官方总数和订阅人数另存为快照。[数据口径、CSV 和更新命令](docs/star-fork-data.md)</sub>
 
 ---
 
 <a id="quick-start"></a>
 ## 快速开始
 
+第一次用，先看[新手 Starter 与可复制的 AI 部署提示词](docs/starter.md)。桌面工作台支持官网签到入口、当天流水核对、每日提醒和可选的 Current Index 阈值提醒。手机、NAS、NixOS 和 GitHub Actions 各有独立的只读日报入口。
+
 ### 桌面用户默认使用签到工作台
 
-1. 下载 **[工作台 0.2.2](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.11.26)**。Chrome / Edge 选文件名带 `chromium` 的 ZIP，Firefox 140 及以上选 `firefox`。解压到固定文件夹。
+1. 下载 **[工作台 0.3.0](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.12.06)**。Chrome / Edge 选文件名带 `chromium` 的 ZIP，Firefox 140 及以上选 `firefox`。解压到固定文件夹。
 2. Chrome / Edge 打开扩展管理页，启用「开发者模式」，选「加载已解压的扩展程序」，选中含 `manifest.json` 的文件夹。Firefox 打开 `about:debugging#/runtime/this-firefox`，选「临时载入附加组件」并打开 `manifest.json`；重启后需重新载入。[分步截图](docs/desk-walkthrough.md)
 3. 在工作台选已登录的域名，点 **去官网签到**，在官网确认账号并完成页面要求的验证。回工作台点 **核对官网流水**，看到「官网已有签到入账」即可。今天已签过的，直接核对即可。工作台复用浏览器登录状态，无需复制 Cookie。
 

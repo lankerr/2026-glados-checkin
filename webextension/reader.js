@@ -12,7 +12,9 @@ async function readOfficialLedger(expectedOrigin) {
     if (response.status === 401) throw new Error('login');
     if (response.status === 403) throw new Error('access');
     if (!response.ok) throw new Error('unavailable');
-    return response.json();
+    const payload = await response.json();
+    if ([-2, '-2'].includes(payload?.code)) throw new Error('login');
+    return payload;
   }
   async function identity() {
     const result = await json('/api/user/status');

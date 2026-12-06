@@ -1,4 +1,13 @@
 {
+  "indexHint": { "message": "Keep the browser and one check-in or network tab on the selected site open. Checks run every 15 minutes, with one alert per Beijing day. The first check after 21:00 is a fallback. A confirmed ledger entry in the desk silences the alert for today." },
+  "indexOn": { "message": "Enable index alert" },
+  "indexBelow": { "message": "Index below" },
+  "indexSave": { "message": "Save and check" },
+  "indexTab": { "message": "Open one check-in or network tab on the selected site in a regular window and sign in." },
+  "indexMultiple": { "message": "Keep one check-in or network tab on the selected site, then check again." },
+  "indexMissing": { "message": "No valid index update in the last 24 hours." },
+  "indexReached": { "message": "Current Index is $score$, below your threshold of $threshold$. You can now visit the site.", "placeholders": { "score": { "content": "$1" }, "threshold": { "content": "$2" } } },
+  "indexDeadline": { "message": "It is after 21:00 Beijing time. Check today's ledger." },
   "permission": { "message": "Allow access to the selected site in the browser’s extension settings, then try again." },
   "viewSite": { "message": "View official page ↗" },
   "name": {

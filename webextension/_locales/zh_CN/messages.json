@@ -1,4 +1,13 @@
 {
+  "indexHint": { "message": "保持浏览器和所选域名的一个官网签到页或网络页打开。每 15 分钟查询一次，每天最多提醒一次。北京时间 21:00 后首次检查会补提醒；工作台当天已确认入账就停止提醒。" },
+  "indexOn": { "message": "启用指数提醒" },
+  "indexBelow": { "message": "指数低于" },
+  "indexSave": { "message": "保存并核对" },
+  "indexTab": { "message": "请在普通窗口打开所选域名的官网签到页或网络页，并登录。" },
+  "indexMultiple": { "message": "请保留一个所选域名的官网签到页或网络页，再核对指数。" },
+  "indexMissing": { "message": "官网暂无最近 24 小时内的有效指数。" },
+  "indexReached": { "message": "Current Index 为 $score$，已低于你设定的 $threshold$。可前往官网查看。", "placeholders": { "score": { "content": "$1" }, "threshold": { "content": "$2" } } },
+  "indexDeadline": { "message": "已到北京时间 21:00，请查看今天的签到流水。" },
   "permission": { "message": "请在浏览器的扩展详情中允许访问所选域名，再回来核对。" },
   "viewSite": { "message": "查看官网 ↗" },
   "name": {

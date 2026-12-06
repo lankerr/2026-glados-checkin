@@ -5,7 +5,7 @@
 
 ## 立即迁移到签到工作台 0.2.2
 
-- **一键下载安装包（无需命令行）：** 前往 **[Releases v2026.11.26](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.11.26)** 下载 `glados-desk-chromium-0.2.2.zip`（Chrome / Edge）或 `glados-desk-firefox-0.2.2.zip`（Firefox 140+）
+- **一键下载安装包（无需命令行）：** 前往 **[Releases v2026.12.06](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.12.06)** 下载 `glados-desk-chromium-0.3.0.zip`（Chrome / Edge）或 `glados-desk-firefox-0.3.0.zip`（Firefox 140+）
 - **安装与权限说明：** [webextension/README.md](../webextension/README.md)
 - **九步截图安装与流水核对教程：** [docs/desk-walkthrough.md](../docs/desk-walkthrough.md)
 

@@ -21,6 +21,8 @@ def exercise(context, screenshot, extension_id=None, guide_dir=None):
             state["calls"] += 1
             email = "second" if state["switched"] and state["calls"] % 2 == 0 else "sample"
             route.fulfill(status=state["status"], json={"code": "0", "data": {"email": email + "@example.test"}})
+        elif request.url.endswith("/api/user/network-insight"):
+            route.fulfill(json={"code":0, "data":{"ready":True,"current":{"score":75},"updatedAt":int(time.time()*1000)-1000}})
         elif request.url.endswith("/api/user/points"):
             now = int(time.time() * 1000) - 1000
             route.fulfill(json={"code":"0", "points":"37", "history":[
@@ -73,6 +75,15 @@ def exercise(context, screenshot, extension_id=None, guide_dir=None):
     if guide_dir:
         page.screenshot(path=guide_dir / "compensation.png", full_page=True)
     state["business"] = "system:checkin"
+    page.locator("#indexOn").check()
+    page.locator("#saveIndex").click()
+    expect(page.locator("#indexResult")).to_contain_text("Current Index 75")
+    assert page.evaluate("async () => Boolean(await chrome.alarms.get('current-index'))")
+    assert page.evaluate("async () => Boolean((await chrome.storage.local.get('indexWatch')).indexWatch.sent)")
+    page.locator("#indexOn").uncheck()
+    page.locator("#saveIndex").click()
+    expect(page.locator("#open")).to_be_enabled()
+    assert not page.evaluate("async () => Boolean(await chrome.alarms.get('current-index'))")
     page.locator("#refresh").click()
     expect(page.locator("#status")).to_have_text(page.evaluate("chrome.i18n.getMessage('confirmed')"))
     expect(page.locator("#account")).to_contain_text("s•••@example.test")
