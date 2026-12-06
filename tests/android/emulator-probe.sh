@@ -10,7 +10,9 @@ if (( api >= 33 )); then
     adb shell pm grant com.termux android.permission.POST_NOTIFICATIONS
     adb shell pm grant com.termux.api android.permission.POST_NOTIFICATIONS
 fi
-adb shell am start -n com.termux/.app.TermuxActivity
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell am start -W -n com.termux/.app.TermuxActivity
 home=/data/data/com.termux/files/home
 private() { adb shell run-as com.termux "$@"; }
 terminal_ready() {
@@ -22,7 +24,13 @@ for _ in {1..60}; do
     if terminal_ready; then break; fi
     sleep 2
 done
-terminal_ready
+if ! terminal_ready; then
+    adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
+    private ls -ld "$home" /data/data/com.termux/files/usr/bin/bash || true
+    adb shell df -h /data
+    adb logcat -d | grep -Ei 'TermuxInstaller|bootstrap|AndroidRuntime|FATAL EXCEPTION' | tail -n 50 || true
+    exit 1
+fi
 # Stage the file as adb's shell user, then open the destination as the app user.
 # Checking the digest catches truncated transfers before scheduling a job.
 put() {
