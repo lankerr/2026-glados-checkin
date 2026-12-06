@@ -10,6 +10,7 @@ with lib;
 
 let
   cfg = config.services.glados-checkin;
+  description = if cfg.mode == "ledger" then "GLaDOS Read-only Ledger" else "GLaDOS Automatic Check-in";
 in
 {
   options.services.glados-checkin = {
@@ -85,7 +86,7 @@ in
       message = "Set services.glados-checkin.environmentFile or services.glados-checkin.cookie.";
     }];
     systemd.services.glados-checkin = {
-      description = "GLaDOS Automatic Check-in";
+      inherit description;
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
 
@@ -116,7 +117,7 @@ in
     };
 
     systemd.timers.glados-checkin = {
-      description = "Timer for GLaDOS Automatic Check-in";
+      description = "Timer for ${description}";
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = [
