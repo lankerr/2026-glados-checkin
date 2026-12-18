@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+.summary .warning{color:#ffca88}
 :root{color-scheme:light;--ink:#162d31;--muted:#4c6668;--line:#cbd9d4;--jade:#006958}
 body{margin:0;background:#f4f6f2;color:var(--ink);font:15px/1.55 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
 .wrap{width:min(1080px,calc(100% - 56px));margin:auto}

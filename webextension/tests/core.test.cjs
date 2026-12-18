@@ -18,6 +18,20 @@ test('only a positive, explicitly labelled check-in dated today confirms a credi
   assert.equal(read([row('CHECK-IN', '0.5', now / 1000)]).confirmed, true);
   assert.equal(read([row('system:checkin', 11)]).confirmed, true);
 });
+test('check-in debits take priority regardless of order and do not include other transactions', () => {
+  const debit = row(' CHECK_IN ', '-0.5');
+  const credit = row('system:checkin', 9);
+  for (const entries of [[debit], [debit, credit], [credit, debit]]) {
+    const result = read(entries);
+    assert.equal(result.debited, true);
+    assert.equal(result.confirmed, false);
+  }
+  for (const other of [row('exchange', -500), row('refund', -1), row('checkin', -1, now - 1),
+    row('checkin', -1, now + 1), row('checkin', '-0'), row('check-in', 'invalid')]) {
+    assert.equal(read([other, credit]).debited, false);
+    assert.equal(read([other, credit]).confirmed, true);
+  }
+});
 test('retain evidence beyond the ten displayed entries; skip malformed amounts and times', () => {
   const entries = Array.from({ length: 12 }, () => row('promotion'));
   const result = read([null, row('checkin',''), row('checkin',3,'!'), ...entries, row('checkin')]);

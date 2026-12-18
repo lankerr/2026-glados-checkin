@@ -144,6 +144,7 @@ class ServerChanMainTests(OfflineTestCase):
         client.email = 'synthetic@example.test'
         client.points = '500'
         client.points_change = '+20'
+        client.recent_entries = []
         client.left_days = '99'
         client.exchange_info = '100分→10天<br>500分→100天'
         client.exchange_result = ''

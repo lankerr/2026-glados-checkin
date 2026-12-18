@@ -6,18 +6,20 @@
 
 在官网标签页完成签到和验证，回到工作台点 **核对官网流水**。首页显示所选站点返回的脱敏账号、读取时间、余额和最近 10 条有效流水。官网将一条正变动明确标为签到，并且入账日期属于北京时间今天时，工作台才显示 **官网已有签到入账**。其他来源的积分、缺失的流水和未知类型都会保留各自的状态。
 
+如果当天有带签到标签的负积分，工作台会优先显示 **今日签到流水有扣分**，并停止当天的指数提醒。请先在官网核对完整流水。[扣分示例](../docs/desk-walkthrough.md#debit)
+
 ## 安装
 
-可从 **[Releases v2026.12.06](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.12.06)** 直接下载打包好的浏览器压缩包，或按文末命令从源码构建：
+可从 **[Releases v0.3.1](https://github.com/lankerr/2026-glados-checkin/releases/tag/v0.3.1)** 直接下载打包好的浏览器压缩包，或按文末命令从源码构建：
 
 | 浏览器 | 安装包 | 安装入口 |
 | --- | --- | --- |
-| Chrome / Edge | `glados-desk-chromium-0.3.0.zip` | 解压，在 `chrome://extensions` 或 `edge://extensions` 开启开发者模式，选择「加载已解压的扩展程序」，选含 `manifest.json` 的文件夹 |
-| Firefox 140 及以上 | `glados-desk-firefox-0.3.0.zip` | 解压，打开 `about:debugging#/runtime/this-firefox`，点「临时载入附加组件」，选择 `manifest.json`。此包未签名，重启后需再次载入 |
+| Chrome / Edge | `glados-desk-chromium-0.3.1.zip` | 解压，在 `chrome://extensions` 或 `edge://extensions` 开启开发者模式，选择「加载已解压的扩展程序」，选含 `manifest.json` 的文件夹 |
+| Firefox 140 及以上 | `glados-desk-firefox-0.3.1.zip` | 解压，打开 `about:debugging#/runtime/this-firefox`，点「临时载入附加组件」，选择 `manifest.json`。此包未签名，重启后需再次载入 |
 
 安装后点击工具栏里的扩展图标，可打开完整工作台。源代码使用项目现有图标，两个浏览器包共用页面和读取逻辑。
 
-**从 0.2.1 升级。** 0.2.2 修复了官网返回字符串 `"0"` 时有效流水被判为读取失败的问题。Chrome / Edge 可将新版解压覆盖到原来加载扩展的文件夹，再到扩展管理页点「重新加载」，确认版本为 0.3.0。Firefox 重新临时载入新版的 `manifest.json`。[问题反馈 #58](https://github.com/lankerr/2026-glados-checkin/issues/58) · [修复 #60](https://github.com/lankerr/2026-glados-checkin/pull/60)
+**从旧版升级。** 0.2.2 修复了官网返回字符串 `"0"` 时有效流水被判为读取失败的问题。Chrome / Edge 可将新版解压覆盖到原来加载扩展的文件夹，再到扩展管理页点「重新加载」，确认版本为 0.3.1。Firefox 重新临时载入新版的 `manifest.json`。[问题反馈 #58](https://github.com/lankerr/2026-glados-checkin/issues/58) · [修复 #60](https://github.com/lankerr/2026-glados-checkin/pull/60)
 
 ## 第一次使用
 

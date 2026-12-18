@@ -1,5 +1,7 @@
 {
-  "indexHint": { "message": "Keep the browser and one check-in or network tab on the selected site open. Checks run every 15 minutes, with one alert per Beijing day. The first check after 21:00 is a fallback. A confirmed ledger entry in the desk silences the alert for today." },
+  "debited": { "message": "Check-in deduction today" },
+  "debitedHint": { "message": "Pause further attempts and check the full ledger on the official site. This entry alone cannot explain the deduction." },
+  "indexHint": { "message": "Keep the browser and one check-in or network tab on the selected site open. Checks run every 15 minutes, with one alert per Beijing day. The first check after 21:00 is a fallback. A check-in credit or deduction silences today's index alerts." },
   "indexOn": { "message": "Enable index alert" },
   "indexBelow": { "message": "Index below" },
   "indexSave": { "message": "Save and check" },

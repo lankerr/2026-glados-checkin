@@ -14,12 +14,16 @@ import checkin
 
 
 def visible_streak(entries, today):
+    return _streak_from_days(checkin.checkin_days(entries), today)
+
+
+def _streak_from_days(days, today):
     credited_dates = set()
-    for entry in entries:
-        if not checkin.is_credited_checkin(entry):
+    for day, verdict in days.items():
+        if verdict != 'credited':
             continue
         try:
-            entry_date = date.fromisoformat(entry.get('date') or '')
+            entry_date = date.fromisoformat(day)
         except ValueError:
             continue
         if entry_date <= today:
@@ -37,10 +41,16 @@ def visible_streak(entries, today):
 
 
 def describe_streak(entries, today):
-    return format_streak(*visible_streak(entries, today), today)
+    days = checkin.checkin_days(entries)
+    return format_streak(*_streak_from_days(days, today), today, days.get(today.isoformat()) == 'debited')
 
 
-def format_streak(count, last_date, today):
+def format_streak(count, last_date, today, debited=False):
+    if debited:
+        warning = '⚠️ ' + checkin.DEBIT_WARNING + '。'
+        if last_date is None:
+            return warning
+        return warning + f'最近可见的正积分签到日为 {last_date}，截至该日连续 {count} 天。'
     if last_date is None:
         return '前 10 条可见流水中无明确签到入账，签到状态待确认。'
     report = f'最近可见签到为 {last_date}，截至该日可见流水连续 {count} 天。'
@@ -79,6 +89,7 @@ def main(*, termux_notify=False):
     details = []
     failed = False
     confirmed = 0
+    debited = 0
     unread = 0
     counts = ''
     if not cookies:
@@ -92,15 +103,17 @@ def main(*, termux_notify=False):
         for index, cookie in enumerate(cookies, start=1):
             client = checkin.GLaDOS(cookie)
             if client.get_points():
-                count, last_date = visible_streak(client.recent_entries, today)
-                line = format_streak(count, last_date, today)
-                confirmed += int(last_date == today)
+                days = checkin.checkin_days(client.recent_entries)
+                outcome = days.get(today.isoformat())
+                line = format_streak(*_streak_from_days(days, today), today, outcome == 'debited')
+                confirmed += int(outcome == 'credited')
+                debited += int(outcome == 'debited')
             else:
                 line = f'❌ 积分流水读取失败：{client.points_error}。今日入账待核对。'
                 failed = True
                 unread += 1
             details.append(f'账号 {index}：{line}' if len(cookies) > 1 else line)
-        counts = checkin.ledger_counts_text(confirmed, len(cookies) - confirmed - unread, unread)
+        counts = checkin.ledger_counts_text(confirmed, len(cookies) - confirmed - debited - unread, unread, debited)
         details.insert(0, f'{today}（北京时间）：{counts}')
 
     report = '\n\n'.join(details)
@@ -110,7 +123,7 @@ def main(*, termux_notify=False):
         with Path(summary).open('a', encoding='utf-8') as output:
             output.write(
                 f'## 签到流水只读核对\n\n{report}\n\n'
-                '只计入返回的前 10 条流水中明确标为签到的正变动。'
+                '只计入返回的前 10 条流水中明确标为签到的正变动。同日出现签到扣分则单独提醒，不计入连续天数。'
                 '日期按北京时间，同一天只统计一次，流水来源无法归属到某个脚本。\n'
             )
     if termux_notify:

@@ -26,6 +26,8 @@
 
 每日只读统计会在 [Daily Streak Report 的运行摘要](https://github.com/lankerr/2026-glados-checkin/actions/workflows/streak.yml) 显示最近可见的签到日期和连续天数。统计取自接口返回的前 10 条流水，只计入带有签到标签的正变动，日期按北京时间计算。
 
+**看到「签到扣分」时，先暂停重复提交，去官网核对完整流水。** 同一天的签到记录有加分也有扣分时，优先提醒扣分，当天不计入连续天数。兑换和退款不会触发这个提醒。完整脚本查到当天签到扣分后会跳过该账号本轮自动兑换，即使只推送失败也会提醒。流水无法说明扣分原因。[查看示例和处理步骤](docs/desk-walkthrough.md#debit)
+
 <sub>这是单账号、单环境观察，不保证其他账号或每天成功。实际奖励以官网记录为准。</sub>
 
 <a id="history"></a>
@@ -50,7 +52,7 @@
 
 ### 桌面用户默认使用签到工作台
 
-1. 下载 **[工作台 0.3.0](https://github.com/lankerr/2026-glados-checkin/releases/tag/v2026.12.06)**。Chrome / Edge 选文件名带 `chromium` 的 ZIP，Firefox 140 及以上选 `firefox`。解压到固定文件夹。
+1. 下载 **[工作台 0.3.1](https://github.com/lankerr/2026-glados-checkin/releases/tag/v0.3.1)**。Chrome / Edge 选文件名带 `chromium` 的 ZIP，Firefox 140 及以上选 `firefox`。解压到固定文件夹。
 2. Chrome / Edge 打开扩展管理页，启用「开发者模式」，选「加载已解压的扩展程序」，选中含 `manifest.json` 的文件夹。Firefox 打开 `about:debugging#/runtime/this-firefox`，选「临时载入附加组件」并打开 `manifest.json`；重启后需重新载入。[分步截图](docs/desk-walkthrough.md)
 3. 在工作台选已登录的域名，点 **去官网签到**，在官网确认账号并完成页面要求的验证。回工作台点 **核对官网流水**，看到「官网已有签到入账」即可。今天已签过的，直接核对即可。工作台复用浏览器登录状态，无需复制 Cookie。
 

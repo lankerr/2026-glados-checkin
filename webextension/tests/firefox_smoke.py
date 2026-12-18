@@ -40,7 +40,7 @@ def tls_context(folder):
     return ctx
 
 
-def fixture(tls, requests):
+def fixture(tls, requests, ledger):
     class Handler(socketserver.StreamRequestHandler):
         def handle(self):
             self.connection.settimeout(8)
@@ -67,7 +67,7 @@ def fixture(tls, requests):
                         body = json.dumps({'code': 0, 'data': {'ready': True, 'current': {'score': 75}, 'updatedAt': int(time.time()*1000)-1000}})
                     elif path == '/api/user/points':
                         body = json.dumps({'code':'0', 'points':'17', 'history':[{
-                            'time':int(time.time()*1000)-1000, 'business':'system:checkin','change':2}]})
+                            'time':int(time.time()*1000)-1000, 'business':'system:checkin','change':ledger['change']}]})
                     else:
                         mime = 'text/html'
                         body = '<!doctype html><title>Local Firefox fixture</title>'
@@ -86,7 +86,8 @@ def run(binary, geckodriver, archive, screenshot=None):
         folder = Path(temp)
         xpi = folder / 'desk.xpi'
         xpi.write_bytes(archive.read_bytes())
-        with socketserver.ThreadingTCPServer(('127.0.0.1', 0), fixture(tls_context(folder), requests)) as server:
+        ledger = {'change': 2}
+        with socketserver.ThreadingTCPServer(('127.0.0.1', 0), fixture(tls_context(folder), requests, ledger)) as server:
             server.daemon_threads = True
             threading.Thread(target=server.serve_forever, daemon=True).start()
             options = Options()
@@ -127,11 +128,16 @@ def run(binary, geckodriver, archive, screenshot=None):
                     if screenshot:
                         if not driver.save_screenshot(str(screenshot)):
                             raise OSError("Could not save the Firefox screenshot")
+                    ledger['change'] = -1
+                    element('refresh').click()
+                    wait.until(lambda _: element('open').is_enabled())
+                    assert element('status').text == driver.execute_script("return browser.i18n.getMessage('debited')")
+                    assert element('open').text == driver.execute_script("return browser.i18n.getMessage('viewSite')")
                     element('reminder').click()
                     wait.until(lambda _: element('open').is_enabled())
                     assert driver.execute_async_script("const done=arguments[0];browser.alarms.get('daily-reminder').then(a => done(!!a));")
                     assert requests and all(method == 'GET' for method, _ in requests)
-                    print('PASS Firefox', driver.capabilities['browserVersion'], 'temporary install, official page, confirmed ledger, masked identity, reminder.')
+                    print('PASS Firefox', driver.capabilities['browserVersion'], 'temporary install, official page, credit, debit, masked identity, reminder.')
             finally:
                 server.shutdown()
 

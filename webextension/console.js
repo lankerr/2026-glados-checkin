@@ -21,9 +21,12 @@ function renderLedger(result) {
   const data = snapshot?.snapshot;
   el('date').textContent = date.format(Date.now()) + ' · UTC+8';
   const current = data && Ledger.day(Date.now()) === Ledger.day(data.at);
-  el('open').textContent = t(current && data.confirmed ? 'viewSite' : 'open');
-  el('status').textContent = t(current ? (data.confirmed ? 'confirmed' : 'unknown') : 'notRead');
-  el('hint').textContent = t(current && data.confirmed ? 'confirmedHint' : 'actionHint');
+  const status = !current ? 'notRead' : data.debited ? 'debited' : data.confirmed ? 'confirmed' : 'unknown';
+  const observed = status === 'confirmed' || status === 'debited';
+  el('open').textContent = t(observed ? 'viewSite' : 'open');
+  el('status').textContent = t(status);
+  el('status').classList.toggle('warning', status === 'debited');
+  el('hint').textContent = t(observed ? status + 'Hint' : 'actionHint');
   el('points').textContent = data ? format.format(data.points) : '—';
   el('account').textContent = data ? result.account + ' · ' + clock.format(data.at) : t('accountHint');
   const rows = el('rows');
