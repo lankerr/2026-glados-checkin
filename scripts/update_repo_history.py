@@ -4,7 +4,9 @@ import io
 import json
 import subprocess
 from collections import Counter, deque
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta, timezone
+from email.parser import HeaderParser
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import matplotlib
@@ -33,8 +35,12 @@ def csv_text(header, rows):
 
 
 def main():
-    today = datetime.now(timezone.utc).date()
-    repository = api(REPO)
+    # Date the snapshot by GitHub's response, independent of the machine running gh.
+    raw = subprocess.check_output(["gh", "api", "--include", "repos/" + REPO]).decode("utf-8")
+    headers, _, body = raw.replace("\r\n", "\n").partition("\n\n")
+    stamp = HeaderParser().parsestr(headers.partition("\n")[2])["Date"]
+    today = parsedate_to_datetime(stamp).astimezone(timezone.utc).date()
+    repository = json.loads(body)
     stars = api(REPO + "/stargazers?per_page=100", True, "application/vnd.github.star+json")
     times = sorted(row["starred_at"] for row in stars)
     forks = {}
@@ -94,7 +100,7 @@ def main():
     start, end = "<!-- repo-counts -->", "<!-- /repo-counts -->"
     left, rest = contents.split(start)
     _, right = rest.split(end)
-    caption = f"**{today} UTC · {totals[0]} Stars · {totals[1]} Forks · {totals[2]} Watchers**"
+    caption = f"**GitHub API · {today} UTC · {totals[0]} Stars · {totals[1]} Forks · {totals[2]} Watchers**"
     readme.write_text(left + start + "\n" + caption + "\n" + end + right, encoding="utf-8")
     print(f"{caption}; rebuilt from {s} current stargazers and {f} visible forks")
 

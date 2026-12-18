@@ -36,7 +36,7 @@
 [查看 Star History 交互页](https://www.star-history.com/#lankerr/2026-glados-checkin&Date) · [手绘图工具源码](https://github.com/star-history/star-history)
 
 <!-- repo-counts -->
-**2026-12-06 UTC · 116 Stars · 360 Forks · 0 Watchers**
+**GitHub API · 2026-12-18 UTC · 118 Stars · 352 Forks · 0 Watchers**
 <!-- /repo-counts -->
 
 [![按日期累计的现存 Star 与可枚举 Fork 网络](docs/assets/star-fork-history.svg)](docs/star-fork-data.md)
