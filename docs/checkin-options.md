@@ -15,6 +15,8 @@
 | 在微信或 Telegram 收到运行结果 | 在[使用手册](usage.md)选择通知渠道。消息中的「查询失败」表示这次没读到有效数据，可回官网核对。 | 感谢 @Ch3nSir 添加 Server酱 Turbo / Server酱³，感谢 @Initsnow 添加 Telegram 推送及通知级别。[#27](https://github.com/lankerr/2026-glados-checkin/pull/27) · [#3](https://github.com/lankerr/2026-glados-checkin/pull/3) |
 | 在 NixOS 管理本地任务 | 主线已有 [NixOS 模块](../glados-checkin.nix)，可以用 systemd 管理服务与定时器。PR #47 提出的浏览器驱动另列在下表。 | 感谢 @Initsnow 提供 Flake 和模块，感谢 @Ch3nSir 补充通知配置。[#3](https://github.com/lankerr/2026-glados-checkin/pull/3) · [#27](https://github.com/lankerr/2026-glados-checkin/pull/27) |
 
+使用 Surge 或 Quantumult X 的用户可试用[本地定时提醒和可选只读核对](mobile-ledger.md)。默认不联网，仅通过客户端模拟测试，仍待真机反馈。感谢 @Takdrift 提出 [#76](https://github.com/lankerr/2026-glados-checkin/issues/76)。
+
 安卓用户可直接运行[手机流水核对](android-ledger.md)。脚本逐账号只读查询，当天有明确签到入账才计入通知数字。感谢 @chengchang1987-cloud 提出手机端需求，@lankerr 提供 Termux 方案。[Issue #40](https://github.com/lankerr/2026-glados-checkin/issues/40) · [PR #54](https://github.com/lankerr/2026-glados-checkin/pull/54)
 
 本地脚本发出签到 API 请求后，如果连接中断、服务返回错误或成功信息不明确，本轮会停止重发，改查积分流水，并跳过兑换。即便查到当天入账，通知仍会保留本次提交待核对的状态。本机人工浏览器还会按账号保留待核对标记，见[恢复步骤](usage.md#manual-browser)。感谢 @lankerr 整理重复提交的场景。[PR #38](https://github.com/lankerr/2026-glados-checkin/pull/38)

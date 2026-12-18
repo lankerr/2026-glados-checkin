@@ -19,5 +19,10 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test local mobile scripts with simulated clients
+        run: node --test mobile/ledger.test.cjs
       - name: Check foreground handoff against a loopback HTTPS fixture
         run: python tests/manual_browser_smoke.py

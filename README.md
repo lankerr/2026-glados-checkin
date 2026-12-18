@@ -66,6 +66,7 @@
 | 不开电脑，只核对状态 | [GitHub Actions](#actions) | 定时读取积分、剩余天数并推送，不代表完成签到 |
 | 先确认 Cookie 是否有效 | [只读诊断](#diagnostics) | 只查询状态，不签到、不兑换、不推送 |
 | 在安卓手机核对今天有没有入账 | [Termux 流水核对](docs/android-ledger.md) | 查询今天带签到标签的正积分，通知栏和终端都能看结果 |
+| 在 Surge 或 Quantumult X 设本机提醒 | [独立 JS 试用脚本](docs/mobile-ledger.md) | 默认不联网，可选单账号只读查账。已做模拟测试，仍待真机验证 |
 | 用 NixOS 管理签到任务和凭据 | [systemd 服务配置](docs/usage.md#nixos) | 服务启动时从指定文件读取 Cookie，可选用自己的软件包 |
 | 想在 NAS 上用 Docker | [断网样例](docs/desk-walkthrough.md#container) · [查询本人账号](docs/desk-walkthrough.md#nas-account) | 先用样例检查容器，再用独立配置核对自己的流水 |
 
