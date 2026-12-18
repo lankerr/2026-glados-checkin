@@ -2,7 +2,7 @@
 
 首页列出查询当天的 GitHub 官方 Star、Fork 和 Watcher（订阅者）总数。[每日 CSV](star-fork-history.csv) 的两条曲线从建仓日起，按 UTC 日期累计目前仍可枚举的星标时间和 Fork 创建时间。取消的星标和已删除的 Fork 没有可供还原的完整日期。递归网络包含间接 Fork，以仓库 ID 去重，终点可能与 GitHub 给根仓库的计数不同。
 
-2026-12-06 刷新时，官方为 116 Stars、360 Forks、0 Watchers。两条曲线的终点分别是 116 和 363。[官方计数快照](repo-count-snapshots.csv)保留了 11 月 16 日和本次的实际读数。上次未记录 Watcher，表中留空。GitHub 不提供逐日订阅人数历史。
+查看[官方计数快照](repo-count-snapshots.csv)最后两行可以比较两次查询的净变化。刷新脚本按 GitHub 接口响应头中的 UTC 日期记录快照。Watcher 一栏空白表示当次未采集，0 表示采集到了零个订阅者。图中右侧的点只表示实际查询结果，不补算两次查询之间的订阅人数。
 
 在仓库根目录用已登录的 GitHub CLI 和 Python 刷新：
 
