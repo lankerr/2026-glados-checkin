@@ -27,8 +27,10 @@ const Ledger = (() => {
     }
     rows.sort((a, b) => b.at - a.at);
     const today = day(now);
-    const confirmed = rows.some(row => row.type === 'checkin' && row.change > 0 && row.at <= now && day(row.at) === today);
-    return { points, rows: rows.slice(0, 10), confirmed, historyAvailable: Array.isArray(history), at: now };
+    const checkins = rows.filter(row => row.type === 'checkin' && row.at <= now && day(row.at) === today);
+    const debited = checkins.some(row => row.change < 0);
+    const confirmed = !debited && checkins.some(row => row.change > 0);
+    return { points, rows: rows.slice(0, 10), confirmed, debited, historyAvailable: Array.isArray(history), at: now };
   }
   function nextReminder(now = Date.now()) {
     const slot = Date.parse(day(now) + 'T09:30:00+08:00');

@@ -331,18 +331,31 @@ def is_missing_api_response(result):
 CHECKIN_LEDGER_LABELS = {'system:checkin', 'checkin', 'check-in', 'check_in'}
 
 
-def is_credited_checkin(entry):
-    amount = parse_finite_number(entry.get('change'))
-    return entry.get('business') in CHECKIN_LEDGER_LABELS and amount is not None and amount > 0
+DEBIT_WARNING = '今日签到流水有扣分，请暂停重复提交并在官网核对，原因及来源未确认'
 
 
-def has_checkin_on(entries, day):
-    return any(row.get('date') == day and is_credited_checkin(row) for row in entries)
+def checkin_days(entries):
+    """Classify visible days once. A debit takes priority even if a credit is also visible."""
+    days = {}
+    for row in entries:
+        day = row.get('date')
+        if not day or row.get('business') not in CHECKIN_LEDGER_LABELS:
+            continue
+        amount = parse_finite_number(row.get('change'))
+        if not amount:
+            continue
+        if amount < 0:
+            days[day] = 'debited'
+        else:
+            days.setdefault(day, 'credited')
+    return days
 
 
-def ledger_counts_text(confirmed, pending, unread):
+def ledger_counts_text(confirmed, pending, unread, debited=0):
     """Count each account once, independent of notification delivery or retries."""
-    parts = [f'已确认签到入账 {confirmed}/{confirmed + pending + unread}']
+    parts = [f'已确认签到入账 {confirmed}/{confirmed + pending + unread + debited}']
+    if debited:
+        parts.insert(0, f'⚠️ 签到扣分 {debited}')
     if pending:
         parts.append(f'待确认 {pending}')
     if unread:
@@ -352,11 +365,14 @@ def ledger_counts_text(confirmed, pending, unread):
 
 def reconcile_unknown_submission(client):
     if not client.get_points():
-        return '积分流水读取失败，请在官网核对今日入账'
+        return '积分流水读取失败，请在官网核对今日入账', False
     today = beijing_now().date().isoformat()
-    if has_checkin_on(client.recent_entries, today):
-        return '官网今日已有签到入账，本次请求结果仍待确认'
-    return '最近可见流水中未见今日签到入账，请在官网核对'
+    verdict = checkin_days(client.recent_entries).get(today)
+    if verdict == 'debited':
+        return DEBIT_WARNING, True
+    if verdict == 'credited':
+        return '官网今日已有签到入账，本次请求结果仍待确认', False
+    return '最近可见流水中未见今日签到入账，请在官网核对', False
 
 
 def summarize_checkin_failure(result):
@@ -984,14 +1000,18 @@ def today_rewards_summary(client):
     return f'；今日符合条件的正变动小计 {total} 分（已返回前10条流水中 {count} 笔；排除 exchange/refund 及无效日期/金额，完整性未确认，非全天合计，未关联本次请求）'
 
 
-def summarize_readonly_ledger(status_ok, points_ok, confirmed):
+def summarize_readonly_ledger(status_ok, points_ok, outcome):
     """Describe ledger observations in read-only mode without sending a check-in."""
     if not status_ok:
         return '未获取（登录状态读取未成功，本次未发起签到请求）'
     if not points_ok:
         return '未获取（积分流水读取未成功，本次未发起签到请求）'
-    verdict = ('官网今日已有签到入账（来源不能归属到本次运行）' if confirmed else
-               '今日签到待确认：最近 10 条流水未见当天带签到标签的正积分')
+    if outcome == 'debited':
+        verdict = DEBIT_WARNING
+    elif outcome == 'credited':
+        verdict = '官网今日已有签到入账（来源不能归属到本次运行）'
+    else:
+        verdict = '今日签到待确认：最近 10 条流水未见当天带签到标签的正积分'
     return f'本次为只读核对（未发起签到请求）；{verdict}'
 
 
@@ -1066,7 +1086,7 @@ def notify_status_accounts(cookies):
         return 1
     exchange_plan = get_exchange_plan()
     results = []
-    confirmed_cnt = pending_cnt = unread_cnt = 0
+    confirmed_cnt = pending_cnt = unread_cnt = debited_cnt = 0
     day = beijing_now().date().isoformat()
 
     for i, cookie in enumerate(cookies, 1):
@@ -1074,9 +1094,11 @@ def notify_status_accounts(cookies):
         status_ok = g.get_status()
         points_ok = g.get_points() if status_ok else False
         query_ok = bool(status_ok and points_ok)
-        confirmed = query_ok and has_checkin_on(g.recent_entries, day)
+        outcome = checkin_days(g.recent_entries).get(day) if query_ok else None
         if query_ok:
-            if confirmed:
+            if outcome == 'debited':
+                debited_cnt += 1
+            elif outcome == 'credited':
                 confirmed_cnt += 1
             else:
                 pending_cnt += 1
@@ -1086,10 +1108,11 @@ def notify_status_accounts(cookies):
             msg = ('登录状态正常，但积分流水读取未成功（未发起签到请求）' if status_ok else
                    '登录状态读取未成功，请检查会话配置或网络（未发起签到请求）')
 
-        gain_summary = summarize_readonly_ledger(status_ok, points_ok, confirmed)
+        gain_summary = summarize_readonly_ledger(status_ok, points_ok, outcome)
         gain_summary += today_rewards_summary(g)
+        icon = '⚠️' if outcome == 'debited' else ('✅' if query_ok else '❌')
         log(
-            f"{'✅' if query_ok else '❌'} 账号 {i} | 积分: {g.points} | 流水观察: {gain_summary} | "
+            f"{icon} 账号 {i} | 积分: {g.points} | 流水观察: {gain_summary} | "
             f"天数: {g.left_days} | 模式: {msg}"
         )
         exchange_line = ""
@@ -1116,9 +1139,9 @@ def notify_status_accounts(cookies):
         log("⚠️ 未配置任何通知渠道（PUSHPLUS_TOKEN / SERVERCHAN_SENDKEY / TELEGRAM），无法发送状态推送")
         return 1
 
-    title = f'GLaDOS只读核对：{ledger_counts_text(confirmed_cnt, pending_cnt, unread_cnt)}'
+    title = f'GLaDOS只读核对：{ledger_counts_text(confirmed_cnt, pending_cnt, unread_cnt, debited_cnt)}'
     content = "".join(results)
-    content += f'<p>核对日期：{day}（北京时间）。仅统计最近 10 条流水中的签到正积分；本次未发起签到或兑换。</p>'
+    content += f'<p>核对日期：{day}（北京时间）。核对最近 10 条流水，同日有签到扣分时优先警示。本次未发起签到或兑换。</p>'
     content += f"<br><small>时间（北京时间 UTC+8）: {beijing_time()}</small>"
 
     push_ok = True
@@ -1185,9 +1208,11 @@ def main():
     results = []
     success_cnt = 0
     exchange_events = 0
+    debited_cnt = 0
 
     for i, cookie in enumerate(cookies, 1):
         g = GLaDOS(cookie)
+        debited = False
 
         # 1. Checkin
         attempts = int(os.environ.get("CHECKIN_MAX_ATTEMPTS", "3"))
@@ -1201,7 +1226,7 @@ def main():
             gain_summary = '未获取（认证被拒绝，今日签到状态未知）'
             g.exchange_result = '⏭️ 认证被拒绝，跳过兑换'
         elif isinstance(res, dict) and res.get('reason') == 'submission-unknown':
-            gain_summary = reconcile_unknown_submission(g)
+            gain_summary, debited = reconcile_unknown_submission(g)
             g.exchange_result = '⏭️ 提交结果待核对，跳过兑换'
         elif is_missing_api_response(res):
             # Do not add more reads or attempt redemption during a transport outage.
@@ -1211,13 +1236,17 @@ def main():
             # 2. Get Info (Refresh data)
             g.get_status()
             g.get_points()
-            gain_summary = summarize_current_run_gain(res, is_success, g)
+            day = beijing_now().date().isoformat()
+            debited = checkin_days(g.recent_entries).get(day) == 'debited'
+            gain_summary = DEBIT_WARNING if debited else summarize_current_run_gain(res, is_success, g)
             gain_summary += today_rewards_summary(g)
 
             # 2.5 Auto exchange (issue #11): runs only after a normal check-in
             # so failed check-ins do not trigger unexpected redemptions.
             if exchange_plan:
-                if is_success:
+                if debited:
+                    g.exchange_result = '⏭️ 今日签到流水有扣分，跳过兑换'
+                elif is_success:
                     g.exchange_result = auto_exchange(g, exchange_plan)
                     if not g.exchange_result.startswith("⏭️"):
                         exchange_events += 1
@@ -1225,7 +1254,8 @@ def main():
                     g.exchange_result = '⏭️ 本次签到未成功，跳过兑换'
 
         # 3. Log
-        status_icon = "✅" if is_success else "❌"
+        debited_cnt += int(debited)
+        status_icon = "⚠️" if debited else ("✅" if is_success else "❌")
         # Actions logs are public in a public repository. Keep account details
         # inside the private notification instead of exposing the email here.
         log(
@@ -1248,7 +1278,7 @@ def main():
 
     # Exchange outcomes (success or failure) are worth notifying even when
     # PUSH_LEVEL=fail_only, otherwise an always-failing exchange stays silent.
-    if push_level == "fail_only" and success_cnt == len(cookies) and exchange_events == 0:
+    if push_level == "fail_only" and success_cnt == len(cookies) and not exchange_events and not debited_cnt:
         log("⏭️ 根据 PUSH_LEVEL=fail_only 设置，所有账号签到成功，跳过推送")
         return 0
 
@@ -1260,6 +1290,8 @@ def main():
     if ptoken or serverchan_sendkey or (tg_token and tg_chat_id):
         outcome = '本次运行成功' if success_cnt == len(cookies) else '本次运行失败'
         title = f"GLaDOS签到: {outcome} {success_cnt}/{len(cookies)}"
+        if debited_cnt:
+            title = f"GLaDOS ⚠️ 签到扣分 {debited_cnt}，请核对流水（请求正常 {success_cnt}/{len(cookies)}）"
         content = "".join(results)
         if success_cnt < len(cookies):
             content += '<p>成功数只统计本次提交结果。请查看各账号的入账核验，或在官网签到日历核对今天的记录。</p>'

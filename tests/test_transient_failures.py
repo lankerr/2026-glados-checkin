@@ -113,7 +113,7 @@ class TransientFailureTests(unittest.TestCase):
         cases = [
             (True, today, 'system:checkin', '+1', '官网今日已有签到入账'),
             (True, today, 'compensation', '+1', '未见今日签到入账'),
-            (True, today, 'checkin', '-2', '未见今日签到入账'),
+            (True, today, 'checkin', '-2', '今日签到流水有扣分'),
             (True, '2000-01-01', 'checkin', '+1', '未见今日签到入账'),
             (False, today, 'checkin', '+1', '流水读取失败'),
         ]
@@ -130,7 +130,11 @@ class TransientFailureTests(unittest.TestCase):
                 client.exchange.assert_not_called()
                 browser.assert_not_called()
                 title, content = push.call_args.args[1:]
-                self.assertIn('本次运行失败 0/1', title)
+                if change == '-2':
+                    self.assertIn('签到扣分 1', title)
+                    self.assertIn('请求正常 0/1', title)
+                else:
+                    self.assertIn('本次运行失败 0/1', title)
                 self.assertIn(expected, content)
                 self.assertIn('跳过兑换', content)
 

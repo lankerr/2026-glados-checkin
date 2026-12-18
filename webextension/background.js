@@ -128,7 +128,10 @@ async function command(message, windowId) {
   }
   catch { result = { error: 'reload' }; }
   if (!result?.snapshot && !result?.error) result = { error: 'unavailable' };
-  if (result?.snapshot?.confirmed) await api.storage.local.set({indexWatch:{...current.indexWatch, confirmed:Ledger.day(Date.now())}});
+  if (result?.snapshot?.confirmed || result?.snapshot?.debited) {
+    // Only retain the day to silence prompts. Never store the account or the ledger outcome.
+    await api.storage.local.set({indexWatch:{...current.indexWatch, confirmed:Ledger.day(result.snapshot.at)}});
+  }
   await log(result.error ? 'readFailed' : 'read', current.host);
   return result;
 }

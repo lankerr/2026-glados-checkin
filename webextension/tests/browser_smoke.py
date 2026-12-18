@@ -26,7 +26,7 @@ def exercise(context, screenshot, extension_id=None, guide_dir=None):
         elif request.url.endswith("/api/user/points"):
             now = int(time.time() * 1000) - 1000
             route.fulfill(json={"code":"0", "points":"37", "history":[
-                {"time":now, "business":state["business"], "change":4},
+                {"time":now, "business":state["business"], "change":state.get("change", 4)},
                 {"time":now-86400000, "business":"promotion", "change":3},
             ]})
         elif request.url.endswith("/console/checkin"):
@@ -75,6 +75,16 @@ def exercise(context, screenshot, extension_id=None, guide_dir=None):
     if guide_dir:
         page.screenshot(path=guide_dir / "compensation.png", full_page=True)
     state["business"] = "system:checkin"
+    state["change"] = -1
+    page.locator("#refresh").click()
+    expect(page.locator("#status")).to_have_text(page.evaluate("chrome.i18n.getMessage('debited')"))
+    expect(page.locator("#open")).to_have_text(page.evaluate("chrome.i18n.getMessage('viewSite')"))
+    assert page.evaluate("async () => Boolean((await chrome.storage.local.get('indexWatch')).indexWatch.confirmed)")
+    if guide_dir:
+        page.screenshot(path=guide_dir / "debit.png", full_page=True)
+    # Start a fresh alert test without today's suppression flag.
+    page.evaluate("chrome.storage.local.remove('indexWatch')")
+    state["change"] = 4
     page.locator("#indexOn").check()
     page.locator("#saveIndex").click()
     expect(page.locator("#indexResult")).to_contain_text("Current Index 75")

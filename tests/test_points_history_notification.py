@@ -245,6 +245,29 @@ class PointsHistoryTests(unittest.TestCase):
                 mock.patch('checkin.log'):
             self.assertEqual(checkin.main(), 1)
 
+    def test_debit_skips_exchange_and_alerts_even_after_normal_request_in_fail_only(self):
+        client = checkin.GLaDOS(COOKIE)
+        client.checkin = mock.Mock(return_value={'code': 0, 'message': 'Checkin!'})
+        client.get_status = mock.Mock(return_value=True)
+        client.req = mock.Mock(return_value={'points': 520, 'history': [
+            {'time': TODAY_MS, 'business': 'checkin', 'change': 9},
+            {'time': TODAY_MS, 'business': ' SYSTEM:CHECKIN ', 'change': '-1'},
+        ]})
+        client.exchange = mock.Mock()
+        with mock.patch('checkin.beijing_now', return_value=FIXED_NOW), \
+                mock.patch.dict(os.environ, {'GLADOS_COOKIE': COOKIE, 'EXCHANGE_PLAN': 'plan500',
+                                             'PUSHPLUS_TOKEN': 'fake', 'PUSH_LEVEL': 'fail_only'}, clear=True), \
+                mock.patch('checkin.GLaDOS', return_value=client), mock.patch('checkin.pushplus') as push:
+            self.assertEqual(checkin.main(), 0)
+        client.checkin.assert_called_once_with()
+        client.exchange.assert_not_called()
+        client.req.assert_called_once_with('GET', '/api/user/points')
+        _, title, card = push.call_args.args
+        self.assertIn('签到扣分 1', title)
+        self.assertNotIn('本次运行成功', title)
+        self.assertIn('扣分，跳过兑换', card)
+        self.assertIn('暂停重复提交', card)
+
     def test_readonly_title_counts_accounts_not_reads_or_unrelated_credits(self):
         def row(label, amount, when=TODAY_MS):
             return {'business': label, 'change': amount, 'time': when}
@@ -253,6 +276,7 @@ class PointsHistoryTests(unittest.TestCase):
         cases = [
             ({'data': None}, None),
             ({'data': {}}, {'code': -2}),
+            ({'data': {}}, {'points': 9, 'history': [row('exchange', -500), row('refund', -1)]}),
             ({'data': {}}, {'points': 9, 'history': [
                 row('compensation', 3), row('checkin', -1),
                 row('checkin', 8, TODAY_MS - 86_400_000)]}),
@@ -271,7 +295,8 @@ class PointsHistoryTests(unittest.TestCase):
                 mock.patch('checkin.pushplus', return_value=True) as push, mock.patch('checkin.log'):
             self.assertEqual(checkin.notify_status_accounts([COOKIE] * len(cases)), 1)
         _, title, card = push.call_args.args
-        self.assertEqual(title, 'GLaDOS只读核对：已确认签到入账 1/4；待确认 1；读取失败 2')
+        self.assertEqual(title, 'GLaDOS只读核对：⚠️ 签到扣分 1；已确认签到入账 1/5；待确认 1；读取失败 2')
+        self.assertIn('今日签到流水有扣分', card)
         self.assertIn('官网今日已有签到入账', card)
         self.assertIn('今日签到待确认', card)
         self.assertIn('积分流水读取未成功', card)

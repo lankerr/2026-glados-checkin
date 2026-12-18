@@ -13,14 +13,14 @@
 
 在工作台勾选「启用指数提醒」，填入阈值，点「保存并核对」。保留普通窗口中所选域名的**一个**官网签到页或网络页。以阈值 80 为例，读到 79 会提醒，80 和 89 会继续等。指数卡显示官网分数和数据时间；官网要求登录或数据超过 24 小时时会显示原因。
 
-浏览器运行期间每 15 分钟检查一次。比如北京时间 20:54 读到 80 会继续等；到了 21:00 或之后首次检查，即使指数仍为 80，也会补提醒。休眠或关机可能延后。每个浏览器配置每天最多发一次指数提醒，在工作台核对到当天入账也会停止当天提醒。切换站点后需重新启用。提醒后由你决定是否前往官网，奖励以账号流水为准。取消勾选并保存即可停用。[官网指数页](https://glados.network/console/network) · [社区提案 #45](https://github.com/lankerr/2026-glados-checkin/issues/45)
+浏览器运行期间每 15 分钟检查一次。比如北京时间 20:54 读到 80 会继续等；到了 21:00 或之后首次检查，即使指数仍为 80，也会补提醒。休眠或关机可能延后。每个浏览器配置每天最多发一次指数提醒，工作台读到当天签到入账或扣分后就停止当天的指数提醒。切换站点后需重新启用。提醒后由你决定是否前往官网，奖励以账号流水为准。取消勾选并保存即可停用。[官网指数页](https://glados.network/console/network) · [社区提案 #45](https://github.com/lankerr/2026-glados-checkin/issues/45)
 
 ## 按设备和目的选入口
 
 | 目的 | 从哪里开始 | 第一次怎样验收 |
 | --- | --- | --- |
 | 手机查账、看本地通知 | [安卓 Termux](android-ledger.md)，在仓库目录执行 `bash termux/bootstrap.sh` | 先用 `python update_streak.py --test-notification` 看通知栏，再填私有配置并运行 `bash termux/run-ledger.sh`。锁屏调度单独启用。 |
-| 每天在 GitHub 看多账号汇总 | Fork 仓库，在自己仓库的 Settings → Secrets and variables → Actions 添加 Secret `GLADOS_COOKIE`，有需要再配置 `GLADOS_USER_AGENT`。启用 Actions，选 **Daily Streak Report → Run workflow** | 看 Summary 的北京时间、已入账、待确认和读取失败账号数。日报只读最近可见的 10 条流水。 |
+| 每天在 GitHub 看多账号汇总 | Fork 仓库，在自己仓库的 Settings → Secrets and variables → Actions 添加 Secret `GLADOS_COOKIE`，有需要再配置 `GLADOS_USER_AGENT`。启用 Actions，选 **Daily Streak Report → Run workflow** | 看 Summary 的北京时间、已入账、签到扣分、待确认和读取失败账号数。日报只读最近可见的 10 条流水。 |
 | NAS / Docker | [先运行断网样例](desk-walkthrough.md#container)，再跟随[本人账号部署](desk-walkthrough.md#nas-account) | 样例返回一次本地 GET。个人配置应显示本人流水的日期和结果。 |
 | NixOS 定时只读 | 在[模块配置](usage.md#nixos)选择 `mode = "ledger"` 并提供私有运行时凭据文件 | 用 `systemctl start glados-checkin.service` 手动运行，用 `journalctl -u glados-checkin.service -n 20` 查看结果，再检查 timer。 |
 | Windows / Linux 的签到与消息推送 | [本地配置](../README.md#local)及[推送设置](usage.md)。支持微信、Telegram，完整模式另有可选的积分兑换 | 初次核对用上面的只读入口。需要完整模式时先检查 `EXCHANGE_PLAN`，希望保留积分就设为 `off`。官网出现验证时由本人操作。 |

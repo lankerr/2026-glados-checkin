@@ -98,6 +98,32 @@ class StreakReportTests(unittest.TestCase):
         self.assertEqual(update_streak.visible_streak(entries, date(2026, 11, 19)),
                          (0, None))
 
+    def test_debit_wins_in_both_orders_and_interrupts_the_streak(self):
+        today = date(2026, 11, 19)
+        entries = [row('2026-11-19'), row('2026-11-19', 'check_in', '-0.5'),
+                   row('2026-11-18'), row('2026-11-17', 'exchange', '-100'), row('2026-11-17')]
+        for rows in [entries, entries[::-1]]:
+            self.assertEqual(update_streak.visible_streak(rows, today), (2, date(2026, 11, 18)))
+            report = update_streak.describe_streak(rows, today)
+            self.assertIn('签到流水有扣分', report)
+            self.assertNotIn('待确认', report)
+        entries.append(row('2026-11-20'))
+        self.assertEqual(update_streak.visible_streak(entries, date(2026, 11, 20)), (1, date(2026, 11, 20)))
+
+    def test_termux_and_report_count_debit_without_sending_a_checkin(self):
+        with mock.patch.dict(os.environ, {'GLADOS_COOKIE': 'private'}, clear=True), \
+                mock.patch('checkin.beijing_now', return_value=datetime(2026, 11, 19)), \
+                mock.patch('checkin.GLaDOS') as client, \
+                mock.patch('update_streak.send_local_notification') as send, \
+                redirect_stdout(io.StringIO()) as output:
+            client.return_value.recent_entries = [row('2026-11-19', 'check-in', '-1')]
+            self.assertEqual(update_streak.main(termux_notify=True), 0)
+            client.return_value.checkin.assert_not_called()
+            client.return_value.exchange.assert_not_called()
+        self.assertEqual(send.call_args.args[1], '⚠️ 签到扣分 1；已确认签到入账 0/1')
+        self.assertIn('暂停重复提交', output.getvalue())
+        self.assertNotIn('待确认', output.getvalue())
+
     def test_summary_uses_latest_observed_date_and_exposes_no_credentials(self):
         with tempfile.TemporaryDirectory() as tmp:
             summary = Path(tmp) / 'summary'
