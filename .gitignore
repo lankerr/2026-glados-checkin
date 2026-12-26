@@ -7,6 +7,8 @@ logs/
 /cookie.txt
 /user-agent.txt
 /run-checkin.ps1
+/run-checkin.sh
+/run-checkin.ps1.bak*
 *.png
 *.zip
 !extension/icons/*.png
