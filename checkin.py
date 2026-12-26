@@ -351,6 +351,25 @@ def checkin_days(entries):
     return days
 
 
+def scheduled_precheck(client):
+    """Only a readable ledger with no check-in for today can proceed to submission."""
+    day = beijing_now().date().isoformat()
+    if not client.get_points() or not client.ledger_available:
+        return 'unreadable', '未读到有效积分流水，暂停本轮，请在官网核对'
+    if day != beijing_now().date().isoformat():
+        return 'unreadable', '核对期间跨过北京时间午夜，暂停本轮'
+    verdict = checkin_days(client.recent_entries).get(day)
+    if verdict == 'debited':
+        return verdict, DEBIT_WARNING
+    if verdict == 'credited':
+        return verdict, '官网今日已有签到入账，跳过重复提交'
+    for row in client.recent_entries:
+        if row['business'] in CHECKIN_LEDGER_LABELS and (
+                not row['date'] or row['date'] < '2000-01-01' or row['date'] >= day):
+            return 'uncertain', '签到流水日期或变动待核对，暂停本轮'
+    return 'pending', ''
+
+
 def ledger_counts_text(confirmed, pending, unread, debited=0):
     """Count each account once, independent of notification delivery or retries."""
     parts = [f'已确认签到入账 {confirmed}/{confirmed + pending + unread + debited}']
@@ -626,6 +645,7 @@ class GLaDOS:
         self.today_rewards_total = None
         self.today_rewards_count = 0
         self.recent_entries = []
+        self.ledger_available = False
         self.has_dated_history = False
         self.exchange_info = ""
         self.exchange_result = ""
@@ -741,7 +761,12 @@ class GLaDOS:
 
             history = res.get('history')
             if not isinstance(history, list):
-                history = res.get('list') if isinstance(res.get('list'), list) else []
+                history = res.get('list')
+            self.ledger_available = isinstance(history, list) and all(
+                isinstance(item, dict) and 'time' in item and 'change' in item for item in history[:10]
+            )
+            if not isinstance(history, list):
+                history = []
 
             if history:
                 last = history[0] if isinstance(history[0], dict) else {}
@@ -1209,8 +1234,23 @@ def main():
     success_cnt = 0
     exchange_events = 0
     debited_cnt = 0
+    skipped = already_credited = 0
+    precheck = os.environ.get('CHECKIN_SKIP_RECORDED', '').strip().lower() in ('1', 'true', 'yes')
 
     for i, cookie in enumerate(cookies, 1):
+        if precheck:
+            probe = GLaDOS(cookie)
+            state, note = scheduled_precheck(probe)
+            if state != 'pending':
+                skipped += 1
+                already_credited += int(state == 'credited')
+                debited_cnt += int(state == 'debited')
+                mode = '提交前只读核对，未发起签到或兑换'
+                log(f'账号 {i} | {mode} | {note}')
+                results.append(render_account_card(i, probe, note, mode,
+                                                   gain_heading='流水观察', result_heading='运行模式'))
+                continue
+        # Never reuse a preflight balance for a later exchange.
         g = GLaDOS(cookie)
         debited = False
 
@@ -1278,8 +1318,9 @@ def main():
 
     # Exchange outcomes (success or failure) are worth notifying even when
     # PUSH_LEVEL=fail_only, otherwise an always-failing exchange stays silent.
-    if push_level == "fail_only" and success_cnt == len(cookies) and not exchange_events and not debited_cnt:
-        log("⏭️ 根据 PUSH_LEVEL=fail_only 设置，所有账号签到成功，跳过推送")
+    complete = success_cnt + already_credited == len(cookies)
+    if push_level == "fail_only" and complete and not exchange_events and not debited_cnt:
+        log("⏭️ 根据 PUSH_LEVEL=fail_only 设置，无异常或兑换事件，跳过推送")
         return 0
 
     ptoken = os.environ.get("PUSHPLUS_TOKEN")
@@ -1292,8 +1333,14 @@ def main():
         title = f"GLaDOS签到: {outcome} {success_cnt}/{len(cookies)}"
         if debited_cnt:
             title = f"GLaDOS ⚠️ 签到扣分 {debited_cnt}，请核对流水（请求正常 {success_cnt}/{len(cookies)}）"
+        if skipped:
+            title = f'GLaDOS 核对：已入账跳过 {already_credited}，暂停 {skipped - already_credited}'
+            if skipped < len(cookies):
+                title += f'，请求正常 {success_cnt}/{len(cookies) - skipped}'
+            if debited_cnt:
+                title = f'⚠️ 签到扣分 {debited_cnt} · {title}'
         content = "".join(results)
-        if success_cnt < len(cookies):
+        if not complete:
             content += '<p>成功数只统计本次提交结果。请查看各账号的入账核验，或在官网签到日历核对今天的记录。</p>'
         content += f"<br><small>时间（北京时间 UTC+8）: {beijing_time()}</small>"
         
@@ -1304,7 +1351,7 @@ def main():
         if tg_token and tg_chat_id:
             telegram_push(tg_token, tg_chat_id, title, content)
 
-    return 0 if success_cnt == len(cookies) else 1
+    return 0 if complete else 1
 
 if __name__ == '__main__':
     sys.exit(main())

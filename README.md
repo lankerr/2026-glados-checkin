@@ -105,6 +105,10 @@ python checkin.py
 
 遇到人机验证时，默认停止并提示本人去官网。失败或响应不明确时，先核对官网记录，不要并发或反复补签。已配置好的用户无需为阅读本次文档而重新部署。
 
+**定时补签前先查流水。** 新安装器生成的启动脚本会启用 `CHECKIN_SKIP_RECORDED=true`。已有启动脚本会保留原设置，更新代码后可在运行 Python 前加入 PowerShell 的 `$env:CHECKIN_SKIP_RECORDED = 'true'` 或 Bash 的 `export CHECKIN_SKIP_RECORDED=true`。当天已有签到正积分就跳过提交和兑换。遇到扣分、零分、无法判断的签到记录或流水读取失败时，暂停该账号本轮并提示核对。判断只覆盖接口返回的前 10 条，无法阻止其他设备同时操作。
+
+旧版 macOS / Linux 安装器可能把任务标记写在命令前面。更新后，在原目录运行 `bash install.sh` 可以修复这三条定时任务。用 `crontab -l` 检查每行的命令应直接指向启动脚本，`#GLADOS-CHECKIN` 只在行尾出现。
+
 <details>
 <summary>Windows 安装脚本与定时任务</summary>
 
@@ -149,6 +153,7 @@ python checkin.py
 | `GLADOS_COOKIE` | 必需的账号会话凭据，妥善保密 |
 | `GLADOS_USER_AGENT` | 与创建会话的浏览器匹配 |
 | `CHECKIN_NOTIFY_STATUS_ONLY=true` | 只读状态与积分通知 |
+| `CHECKIN_SKIP_RECORDED=true` | 完整模式逐账号先查流水，已有当天签到记录就跳过提交和兑换 |
 | `PUSH_LEVEL=all` | 普通运行每次推送；默认 `fail_only` |
 | `EXCHANGE_PLAN=off` | 关闭积分自动兑换 |
 

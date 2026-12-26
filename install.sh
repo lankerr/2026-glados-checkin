@@ -61,6 +61,7 @@ if [ ! -s cookie.txt ]; then echo '[错误] cookie.txt 为空'; exit 1; fi
 export GLADOS_COOKIE="\$(cat cookie.txt)"
 export GLADOS_USER_AGENT="\$(cat user-agent.txt 2>/dev/null || true)"
 export EXCHANGE_PLAN=plan500
+export CHECKIN_SKIP_RECORDED=true
 export PUSH_LEVEL=fail_only
 mkdir -p logs
 LOG="logs/checkin_\$(date +%F).log"
@@ -75,11 +76,25 @@ echo "[3/5] 注册 cron（每天 09:30 / 12:30 / 20:30）..."
 if [ "${GLADOS_INSTALL_NO_TASK:-}" = "1" ]; then
   echo "     (测试模式：跳过 cron 注册)"
 else
-  ABS_RUN="$(cd "$(dirname "$RUNSH")" && pwd)/$RUNSH"
-  ( crontab -l 2>/dev/null | grep -v "GLADOS-CHECKIN $ABS_RUN" || true ) | { cat; \
-    echo "30 9 * * * GLADOS-CHECKIN $ABS_RUN #GLADOS-CHECKIN"; \
-    echo "30 12 * * * GLADOS-CHECKIN $ABS_RUN #GLADOS-CHECKIN"; \
-    echo "30 20 * * * GLADOS-CHECKIN $ABS_RUN #GLADOS-CHECKIN"; } | crontab -
+  "$PY" - "$PWD/$RUNSH" <<'CRON'
+import os, shlex, subprocess, sys
+
+path = sys.argv[1]
+if '\n' in path or '\r' in path:
+    sys.exit("安装路径包含换行，未修改 crontab")
+current = subprocess.run(['crontab', '-l'], capture_output=True, env={**os.environ, 'LC_ALL': 'C'})
+if current.returncode and not (current.returncode == 1 and not current.stdout and
+                               current.stderr.strip().lower().startswith((b'no crontab for ', b'crontab: no crontab for '))):
+    sys.exit("现有 crontab 读取失败，未修改定时任务")
+
+# Put the marker after the command. Match only this install's exact old and new lines.
+command = shlex.quote(path).replace('%', r'\%')
+times = ('30 9 * * *', '30 12 * * *', '30 20 * * *')
+jobs = [os.fsencode(f'{when} {command} #GLADOS-CHECKIN') for when in times]
+old = [os.fsencode(f'{when} GLADOS-CHECKIN {path} #GLADOS-CHECKIN') for when in times]
+keep = [line for line in current.stdout.splitlines() if line not in old + jobs]
+subprocess.run(['crontab', '-'], input=b'\n'.join(keep + jobs) + b'\n', check=True)
+CRON
   echo "     已写入 crontab（crontab -l 可查看）"
 fi
 
@@ -93,6 +108,6 @@ echo "[5/5] 完成！"
 echo ""
 echo "下一步（唯一要你做的事）："
 echo "  1. 编辑 cookie.txt 粘贴你的 GLaDOS Cookie（含 gld:sess 与 gld:sess.sig）"
-echo "  2. 运行 ./run-checkin.sh 立即试跑一次（会短暂弹出浏览器窗口，属正常）"
+echo "  2. 检查 run-checkin.sh 中的兑换与流水核对设置。确认后可运行 ./run-checkin.sh"
 echo "  3. 之后每天 09:30 / 12:30 / 20:30 自动签到；结果看 logs/ 目录"
 echo "  （可选）要收推送：编辑 run-checkin.sh 设置 PUSHPLUS_TOKEN / SERVERCHAN_SENDKEY"

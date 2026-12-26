@@ -67,6 +67,7 @@ $env:GLADOS_COOKIE = $raw.Trim()
 $ua = if (Test-Path (Join-Path $dir 'user-agent.txt')) { [IO.File]::ReadAllText((Join-Path $dir 'user-agent.txt')).Trim() } else { '' }
 if ($ua) { $env:GLADOS_USER_AGENT = $ua }
 $env:EXCHANGE_PLAN = 'plan500'
+$env:CHECKIN_SKIP_RECORDED = 'true'
 $env:PUSH_LEVEL = 'fail_only'
 $logDir = Join-Path $dir 'logs'; New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir ("checkin_" + (Get-Date -Format 'yyyy-MM-dd') + ".log")
@@ -89,7 +90,7 @@ $name = 'GLaDOS自动签到'
 if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
     Unregister-ScheduledTask -TaskName $name -Confirm:$false
 }
-Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Description 'GLaDOS 自动签到（本地浏览器通道+三层兜底，幂等可重复运行）' | Out-Null
+Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Description 'GLaDOS 本地签到，按 run-checkin.ps1 中的配置执行' | Out-Null
 Write-Host "     已注册任务: $name" -ForegroundColor Green
 }
 
@@ -103,6 +104,6 @@ Write-Host '[5/5] 完成！' -ForegroundColor Green
 Write-Host ''
 Write-Host '下一步（唯一要你做的事）：' -ForegroundColor Cyan
 Write-Host "  1. 用记事本打开 $cookieFile 粘贴你的 GLaDOS Cookie（含 gld:sess 与 gld:sess.sig）"
-Write-Host '  2. 双击 run-checkin.ps1 立即试跑一次（会短暂弹出浏览器窗口，属正常）'
+Write-Host '  2. 检查 run-checkin.ps1 中的兑换与流水核对设置。确认后可在 PowerShell 运行 .\run-checkin.ps1'
 Write-Host '  3. 之后每天 09:30 / 12:30 / 20:30 自动签到；结果看 logs\ 目录'
 Write-Host '  （可选）要收微信通知：编辑 run-checkin.ps1 按 顶部 README 配 PUSHPLUS_TOKEN'
